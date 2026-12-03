@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Royal Galactic Test Tezgâhı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%23e9c46a%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.hud{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#hint{min-height:48px;margin:12px 2px 0;color:var(--mut);font-size:15px}#hint b{color:var(--ink)}
+#over{position:absolute;inset:0;display:none;place-content:center;gap:12px;background:#0c0a26d9;border-radius:14px;text-align:center;padding:20px;z-index:3}
+#over.show{display:grid}#over b{font:700 clamp(22px,4vw,34px)/1.1 Cinzel,serif;color:var(--gold)}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 12px;align-items:center;font-size:14px}
+.f label{color:var(--mut)}
+select,input[type=number],input[type=text]{font:16px Nunito,sans-serif;min-height:40px;width:100%;background:#0f0d2e;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 8px}
+select:disabled{opacity:.5}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink)!important;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--gold);flex:none}
+.span2{grid-column:1/-1}
+.desc{grid-column:1/-1;margin:-2px 0 4px;padding:8px 10px;border-left:3px solid var(--gold2);background:#0f0d2e;border-radius:0 10px 10px 0;color:var(--mut);font-size:14px}.desc b{color:var(--ink)}
+.sep{grid-column:1/-1;height:1px;background:var(--line);margin:4px 0}
+.rng{display:flex;gap:8px;align-items:center}.rng input{flex:1;accent-color:var(--gold)}.rng output{min-width:3.6em;font-weight:800;color:var(--gold);text-align:right}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.stat{background:var(--pan2);border-radius:12px;padding:8px 10px}.stat span{display:block;font-size:13px;color:var(--mut)}.stat b{font-size:20px}.stat small{font-size:13px;color:var(--mut);font-weight:400}
+#log{list-style:none;margin:0;padding:0;font-size:14px;max-height:220px;overflow-y:auto}#log li{padding:4px 0;border-bottom:1px solid #ffffff10;color:var(--mut)}#log li:first-child{color:var(--ink);font-weight:600}
+.legend{display:grid;gap:8px;margin-top:14px}
+.lg{display:grid;grid-template-columns:56px 28px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;color:var(--mut)}.lg b{color:var(--ink);font-weight:700}
+.mini{display:grid;grid-template-columns:repeat(5,10px);grid-template-rows:repeat(3,10px);gap:1px}.mini i{background:#ffffff14;border-radius:2px}.mini i.on{background:var(--gold)}.mini.off i.on{background:#8e88bb}
+.lg svg{width:28px;height:28px}
+details{margin-top:12px;font-size:14px;color:var(--mut)}summary{cursor:pointer;color:var(--gold);font-weight:700;min-height:32px}details ul{margin:6px 0 0;padding-left:18px}details li{margin:3px 0}
+.band .f{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}.band .f>div{display:grid;gap:4px}
+.bar{height:8px;background:#0f0d2e;border-radius:4px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .1s}
+.scroll{overflow-x:auto;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--gold);font-weight:700}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td.lo{color:#ff9aa5}td.hi{color:#7ee2a0}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;margin-top:12px}
+.ex{margin:0;background:var(--pan2);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start}
+.ex .tag{font-size:13px;color:var(--gold);font-weight:800}.ex figcaption{font-size:14px;color:var(--mut)}.ex figcaption b{color:var(--ink)}
+.pair{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pair>span{color:var(--gold);font-weight:800}
+.res{display:flex;align-items:center;gap:6px;font-weight:800;color:var(--ink)}.res svg{width:30px;height:30px}.res.none{color:var(--mut);font-weight:600}
+.mb{--m:13px;display:grid;gap:1px;background:#0a0820;padding:3px;border-radius:6px;width:max-content}.mb.big{--m:20px}
+.mb i{width:var(--m);height:var(--m);border-radius:3px;background:#1c1849;position:relative;display:grid;place-items:center}
+.mb i.e{background:transparent}.mb i.so{background:#55526a}.mb i>b{width:74%;height:74%;border-radius:50%;background:var(--c)}
+.mb i.cl{background:#4d3c10;box-shadow:inset 0 0 0 1px #8a6a20}.mb i.sh{background:#d4a43c;box-shadow:inset 0 0 0 1.5px #fff3c4}
+.mb i.tp{outline:1.5px dashed #fff;outline-offset:-1.5px}
+.mb i.nw::after{content:'';position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;top:1px;right:1px;box-shadow:0 0 2px #000}
+.mb i.bx{background:#8a5a2e;box-shadow:inset 0 0 0 1px #dab46a}.mb i.ob{background:#4a3f7a}
+.mb i svg{width:100%;height:100%}.mb i svg.v{transform:rotate(90deg)}.mb i.sp{box-shadow:0 0 0 1.5px #fff;z-index:1}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:13px;color:var(--mut)}.key span{display:flex;align-items:center;gap:6px}.key .mb{--m:14px;padding:2px}
+@media(max-width:600px){.mb{--m:11px}.mb.big{--m:16px}}
+</style></head><body>
+<div class="wrap">
+<header class="top">
+  <div><h1>Royal Galactic · Test Tezgâhı</h1><p class="sub">Dokunuş sadece patlatır; power-up'ları kaskad üretir. Kampanyanın 20 levelini, ilk 50 levelin engel testlerini ya da serbest tahtayı burada kural ayarlarıyla oynatıp botla ölçebilirsin.</p></div>
+  <nav class="nav"><a class="btn ghost" href="index.html">Oyuna dön</a></nav>
+</header>
+
+<div class="main">
+<section>
+  <div class="console"><div class="hud" id="hud"></div><div style="position:relative"><div class="bwrap" id="bwrap"></div><div id="over"><b id="overT"></b><span id="overS"></span><div><button class="btn" id="again">Tekrar oyna</button></div></div></div></div>
+  <div id="hint" aria-live="polite"></div>
+  <div class="row"><button class="btn" id="new">Yeni tahta</button><button class="btn ghost" id="bot1">Bot hamlesi</button><button class="btn ghost" id="botAuto">Bot oynasın</button></div>
+  <div class="legend" id="legend"></div>
+  <details><summary>Kombo tablosu</summary><ul>
+    <li><b>Roket + Roket</b> · Yıldız Haçı: satır ve sütun</li><li><b>Roket + Kara Delik</b> · Kozmik Kanallar: 3 satır ve 3 sütun</li>
+    <li><b>Roket + UFO</b> · Uydu Teslimatı: UFO roketi hedefe taşır</li><li><b>Kara Delik + UFO</b> · Uydu Teslimatı: 5×5 hedefte patlar</li>
+    <li><b>UFO + UFO</b> · Filo: 3 UFO, 3 farklı hedef</li><li><b>Kara Delik + Kara Delik</b> · Kuasar: 7×7</li>
+    <li><b>Nova + Roket / Kara Delik / UFO</b> · Dönüşüm: en çok bulunan renk o power-up'a döner, sırayla ateşlenir</li>
+    <li><b>Nova + Nova</b> · Big Bang: bütün tahta, her engelden 1 katman</li><li>İki power-up'ı birleştirmek için birinden yanındakine parmağını kaydır.</li></ul></details>
+</section>
+<aside>
+  <div class="card"><h2>Kurallar</h2><div class="f">
+    <label for="level">Level</label><select id="level"></select>
+    <p class="desc" id="levelDesc"></p>
+    <label for="size">Tahta</label><select id="size"><option value="9">9×9</option><option value="7">7×7</option><option value="6">6×6</option><option value="5">5×5</option><option value="wide">Yatay 9×3 · 3 satır</option><option value="tall">Dikey 3×9 · 3 sütun</option></select>
+    <label for="colors">Renk sayısı</label><select id="colors"><option>3</option><option selected>4</option><option>5</option></select>
+    <label for="casc">Kaskad ne zaman bakar</label><select id="casc"><option value="land">Taş oturur oturmaz</option><option value="still">Tahta tamamen durunca</option></select>
+    <label class="chk span2"><input type="checkbox" id="tapCombo" checked>Yan yana power-up'a dokunmak en güçlü komşusuyla birleştirir</label>
+    <div class="sep"></div>
+    <label for="refillSel">Akıllı dolum</label><select id="refillSel"><option value="100|always" selected>Her zaman %100 (varsayılan)</option><option value="100|chain">İlk power-up sonrası</option><option value="50|always">Her zaman %50</option><option value="0|always">Kapalı (karşılaştırma için)</option></select>
+    <p class="desc" id="refillDesc"></p>
+    <label for="seed">Tohum</label><input type="text" id="seed" inputmode="numeric" placeholder="Boş = rastgele">
+    <div class="sep"></div>
+    <label for="speed">Animasyon hızı</label><div class="rng"><input type="range" id="speed" min="40" max="300" value="110"><output id="speedv">110ms</output></div>
+  </div></div>
+  <div class="card"><h2>Sayaçlar</h2><div class="stats" id="stats"></div></div>
+  <div class="card"><h2>Olay günlüğü</h2><ul id="log"></ul></div>
+</aside>
+</div>
+
+<section class="band">
+  <h2>Bot ile toplu ölçüm</h2>
+  <p class="sub" style="font-size:15px">Animasyonsuz oynatır ve sonucu tabloya ekler. <b>Kampanya taraması</b> 20 levelin hepsini gerçek hamle sınırıyla üç botla oynatır: Akıllı (planlı, kaskadı öngörür), Orta (insana yakın: hedefe yakın büyük öbek, erken power-up) ve Rahat (rastgele). Hamle sayıları Orta botun hedef kazanma oranına göre kalibre edildi.</p>
+  <div class="f" style="margin-top:14px">
+    <div><label for="bmode">Ölçüm</label><select id="bmode"></select></div>
+    <div><label for="bsize">Tahta</label><select id="bsize"><option value="cur">Seçili tahta</option><option value="all">Bütün boyutlar</option></select></div>
+    <div><label for="bn">Hamle / deneme sayısı</label><input type="number" id="bn" value="60" min="10" max="20000"></div>
+    <div><label for="bbot">Bot</label><select id="bbot"><option value="smart">Akıllı: kaskad kuracak öbeği seçer</option><option value="greedy">Orta: hedefe yakın büyük öbek</option><option value="random">Rahat: rastgele</option></select></div>
+    <div><label for="bkeep">Oluşan power-up'lar</label><select id="bkeep"><option value="keep">Tahtada kalır, bot kullanır</option><option value="drop">Sayılır, tahtada yer tutmaz</option></select></div>
+    <div><label class="chk"><input type="checkbox" id="bref">Üç akıllı dolum ayarının hepsini çalıştır</label></div>
+    <div class="row" style="margin:0"><button class="btn" id="run">Çalıştır</button><button class="btn ghost" id="copy">Kopyala</button><button class="btn ghost" id="clr">Temizle</button></div>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="scroll" id="tcamp"></div><div class="scroll" id="tflow"></div><div class="scroll" id="tlvl"></div><div class="scroll" id="tcost"></div>
+  <p class="note">Power-up, kombo ve karıştırma rakamları /100 hamle başına. Kampanya taramasında hedef band (Oyun Konsepti v2): normal level 0,5–0,9, zor 0,3–0,5 power-up/hamle. Botlar yalnız tahtadaki taşların düşüşünü öngörür, yukarıdan gelecek yeni taşları bilmez. Rakamlar yön gösterir, kesin ölçüm değildir.</p>
+</section>
+
+<section class="band">
+  <h2>Öbek ve kaskad örnekleri</h2>
+  <p class="sub" style="font-size:15px">Üstteki kartlar şekil kuralını gösterir. Alttakiler bu sayfanın kendi oyunlarından yakalanmış gerçek kaskadlardır: soldaki tahta hamleden hemen önce, sağdaki kaskadın başladığı an.</p>
+  <h3>Hangi öbek ne verir</h3><div class="gal" id="rules"></div>
+  <h3>Simülasyondan yakalanan kaskadlar</h3><p class="note" id="caughtInfo" style="margin-top:0"></p>
+  <div class="row"><button class="btn ghost" id="grab">Yeni örnekler yakala</button></div>
+  <div class="gal" id="caught"></div><div class="key" id="key"></div>
+</section>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/board.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), { Engine, botMove, settle, TEST_LEVELS, OBS_TESTS, SIZES, SZN, CNAME, PUN, GOALS, K, movesFor } = RG, CAMP = window.RG_LEVELS, CC = RGBoard.CC;
+RGBoard.symbols();
+const LV = id => id.startsWith('c') ? CAMP[+id.slice(1) - 1] : TEST_LEVELS[id];
+const lvName = id => id.startsWith('c') ? `L${id.slice(1)} · ${LV(id).name}` : LV(id).name;
+const testOpts = `<option value="free">Serbest tahta</option><optgroup label="İlk 50 levelin engelleri (test)">${OBS_TESTS.map(k => `<option value="${k}">${TEST_LEVELS[k].name}</option>`).join('')}</optgroup>`;
+const campOpts = `<optgroup label="Kampanya">${CAMP.map(L => `<option value="c${L.id}">L${L.id} · ${L.name}</option>`).join('')}</optgroup>`;
+$('#level').innerHTML = testOpts + campOpts;
+$('#bmode').innerHTML = `<option value="camp">Kampanya taraması: 20 levelin hepsi</option><option value="flow">Akış ölçümü (engelsiz)</option><option value="cost">Engel maliyeti: 8 engel testinin hepsi</option><optgroup label="Tek level testi">${OBS_TESTS.map(k => `<option value="${k}">${TEST_LEVELS[k].name}</option>`).join('')}${CAMP.map(L => `<option value="c${L.id}">L${L.id} · ${L.name}</option>`).join('')}</optgroup>`;
+const cfg = { size: '9', colors: 4, casc: 'land', tapCombo: true, refill: 100, refillWhen: 'always', speed: 110 };
+const seedVal = () => { const v = $('#seed').value.trim(); return v === '' ? undefined : (+v || 0); };
+let E, view, botOn = false, timer = null, idleT = 0, sig = '';
+const REFS = [[50, 'always', 'Her zaman %50'], [100, 'always', 'Her zaman %100'], [100, 'chain', 'İlk PU sonrası']];
+const refName = v => !v.refill ? 'Kapalı' : v.refillWhen === 'chain' ? 'İlk PU sonrası' : 'Her zaman %' + v.refill;
+const RDESC = { '50|always': '<b>Her zaman %50:</b> şekil tamamlayacak yeni taş yarı ihtimalle başka renge çevrilir.', '100|always': '<b>Her zaman %100:</b> şekil tamamlayacak her yeni taşın rengi çevrilir. Kalan kaskadlar oyuncunun kurduklarıdır.', '100|chain': '<b>İlk power-up sonrası:</b> hamlenin ilk power-up\'ı serbest, sonrası kesilir. Ödül levellerinde ve 3 kayıp sonrası cömert dolumda kullanılır.', '0|always': '<b>Kapalı:</b> yeni taşlar tamamen rastgele. Sadece karşılaştırma için.' };
+const LDESC = { free: '<b>Serbest tahta:</b> engel yok, hamle sınırı yok.', box1: '<b>Kargo Kutusu:</b> sabit, altına taş düşmez. 12 kutu, 1 kat.', box2: '<b>Kargo Kutusu, 2 katlı:</b> 12 kutu, 2 vuruş.', box3: '<b>Kargo Kutusu, 3 katlı:</b> 12 kutu, 3 vuruş (zincirli kilit).', soil: '<b>Terraform Toprağı:</b> yalnız üstünde patlama, dönüşüm ya da power-up temizler.', sat: '<b>Kraliyet Uydusu:</b> 2×2, 8 panel. 4 uydu.', tele: '<b>Yıldız Postası Teleportu:</b> her vuruş 1 mektup, 10 mektupta kapanır. 2 teleport.', egg: '<b>Uzaylı Yumurtası:</b> 1 katlı, taşlarla birlikte düşer. 12 yumurta.', tank: '<b>Yakıt Tankı:</b> tüp yalnız kendi renginde patlama ya da dönüşümle dolar; power-up herhangi birini doldurur. 6 tank.' };
+const campDesc = L => `<b>L${L.id} · ${L.name}</b> (${L.planet}) · ${L.board} · ${L.diff} · ${L.colors} renk · ${L.moves} hamle${L.refill === 'chain' ? ' · İlk PU sonrası dolum' : ''}. ${L.note}`;
+function ui() {
+  const lv = $('#level').value, camp = lv.startsWith('c');
+  $('#levelDesc').innerHTML = camp ? campDesc(LV(lv)) : LDESC[lv] || ''; $('#size').disabled = camp; $('#colors').disabled = camp;
+  $('#refillDesc').innerHTML = RDESC[cfg.refill + '|' + cfg.refillWhen];
+}
+const SH = [["5'li düz çizgi", 'Nova', [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1]], 'pnova'], ['L veya T (3+3)', 'Kara Delik', [[1, 0], [1, 1], [1, 2], [2, 2], [3, 2]], 'pbh'], ['2×2 kare', 'UFO', [[1, 0], [2, 0], [1, 1], [2, 1]], 'pufo'], ["4'lü düz çizgi", 'Roket', [[0, 1], [1, 1], [2, 1], [3, 1]], 'procket']];
+const OFF = [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2]];
+const mini = (pts, off) => { const on = new Set(pts.map(p => p.join())); let m = ''; for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) m += `<i class="${on.has(x + ',' + y) ? 'on' : ''}"></i>`; return `<div class="mini${off ? ' off' : ''}">${m}</div>`; };
+$('#legend').innerHTML = SH.map(([a, b, pts, ic]) => `<div class="lg">${mini(pts)}<svg><use href="#${ic}"/></svg><span><b>${b}</b> · ${a}, kaskadda kendiliğinden oluşur</span></div>`).join('') + `<div class="lg">${mini(OFF, 1)}<svg><use href="#i3"/></svg><span><b>Power-up yok</b> · 1×3 ve şekilsiz öbekler. Tahtada kalır, dokununca normal patlar</span></div>`;
+
+function newGame() { const lv = $('#level').value; E = new Engine({ ...cfg, seed: seedVal() }, LV(lv), true); if (!view) view = RGBoard.create($('#bwrap'), { onTap: (x, y) => { E.tap(x, y); render(); }, onSwipe: (x, y, a, b) => { if (E.g[y][x]?.k === 'p') E.tapPU(x, y, a, b); render(); }, onChange: () => render() }); view.setTick(cfg.speed); E.say(`Tahta hazır · tohum ${E.seed}`); idleT = 0; sig = ''; render(); }
+const puSum = s => s.pu.nova + s.pu.bh + s.pu.rocket + s.pu.ufo;
+const per = v => E.st.moves ? (v * 100 / E.st.moves).toFixed(1).replace('.', ',') : '–';
+const dec = (v, d) => d ? (v / d).toFixed(1).replace('.', ',') : '–';
+const pct = (v, d) => d ? Math.round(v * 100 / d) + '%' : '–';
+function render() {
+  const e = E, r = view.render(e), gl = e.goals();
+  $('#hud').innerHTML = `<span class="pill">Hamle<b>${e.movesLeft === Infinity ? '∞' : e.movesLeft}</b></span>` + GOALS.filter(([k]) => e.goal0[k]).map(([k, n]) => `<span class="pill">${n}<b>${gl[k]}/${e.goal0[k]}</b></span>`).join('') + `<span class="pill${r.charging ? ' on' : ''}">Bu hamlenin kaskadı<b>${e.chain} PU</b></span>`;
+  $('#hint').innerHTML = r.hv.length ? (r.hvSh ? `<b>${r.hv.length} taş</b> · içinde ${PUN[r.hvSh.t]} şekli var, kaskad bunu birazdan dönüştürecek` : `<b>${r.hv.length} taş</b> → normal patlama. Dokunuş power-up üretmez`) : (e.log[e.log.length - 1] || '');
+  $('#over').className = e.over ? 'show' : ''; if (e.over) { $('#overT').textContent = e.over === 'win' ? 'Gezegen aydınlandı!' : e.stuck ? 'Tahta kilitlendi' : 'Hamle bitti'; $('#overS').textContent = e.over === 'win' ? `${e.movesLeft} hamle arttı · ${puSum(e.st)} power-up · ${e.st.combos} kombo` : `Kalan: ${GOALS.filter(([k]) => gl[k]).map(([k, n]) => gl[k] + ' ' + n.toLowerCase()).join(', ')}`; }
+  const s = e.st, ns = s.moves + '|' + e.log.length + '|' + s.blasted + '|' + puSum(s) + '|' + s.fixed;
+  if (ns !== sig) { sig = ns;
+    $('#stats').innerHTML = [['Hamle', s.moves, ''], ['Nova', per(s.pu.nova), '/100'], ['Kara Delik', per(s.pu.bh), '/100'], ['Roket', per(s.pu.rocket), '/100'], ['UFO', per(s.pu.ufo), '/100'], ['Power-up toplam', per(puSum(s)), '/100'], ['Kaskadlı hamle', pct(s.cascMoves, s.moves), ''], ['En uzun kaskad', s.maxChain, 'PU'], ['Şans payı', pct(s.luck, puSum(s)), 'yeni taş katkılı'], ['Rengi çevrilen', per(s.fixed), 'taş /100'], ['Yanına doğan', pct(s.adjBirth, puSum(s)), 'PU yanında'], ['Kombo hazır hamle', pct(s.ready, s.moves), ''], ['En büyük öbek', dec(s.bigSum, s.moves), 'taş, ort.'], ['Grup / hamle', dec(s.groups, s.moves), 'dokunulabilir'], ['Kombo', per(s.combos), '/100'], ['Karıştırma', per(s.shuffles), '/100']].map(([a, b, c]) => `<div class="stat"><span>${a}</span><b>${b}</b> <small>${c}</small></div>`).join('');
+    $('#log').innerHTML = e.log.slice(-40).reverse().map(l => `<li>${l}</li>`).join(''); }
+}
+function loop() { clearInterval(timer); timer = setInterval(() => { E.tick(); view.tickAt = performance.now(); if (botOn && E.idle() && !E.over) { if (++idleT > 4) { idleT = 0; botMove(E, 'smart'); } } if (botOn && E.over) { botOn = false; $('#botAuto').classList.remove('on'); $('#botAuto').textContent = 'Bot oynasın'; } render(); }, cfg.speed); }
+for (const id of ['size', 'level', 'colors', 'casc', 'tapCombo', 'refillSel']) $('#' + id).addEventListener('change', ev => { const el = ev.target;
+  if (id === 'refillSel') { const [a, b] = el.value.split('|'); cfg.refill = +a; cfg.refillWhen = b; } else if (id !== 'level') cfg[id] = el.type === 'checkbox' ? el.checked : id === 'colors' ? +el.value : el.value;
+  ui(); if (id === 'tapCombo') E.cfg.tapCombo = cfg.tapCombo; else { newGame(); if (id !== 'level') grab(); } });
+$('#seed').addEventListener('change', newGame);
+$('#speed').addEventListener('input', ev => { cfg.speed = +ev.target.value; view?.setTick(cfg.speed); $('#speedv').textContent = cfg.speed + 'ms'; loop(); });
+$('#new').onclick = newGame; $('#again').onclick = newGame;
+$('#bot1').onclick = () => { botMove(E, 'smart'); render(); };
+$('#botAuto').onclick = ev => { botOn = !botOn; ev.target.classList.toggle('on', botOn); ev.target.textContent = botOn ? 'Botu durdur' : 'Bot oynasın'; };
+
+// ---- toplu ölçüm
+const CS = { land: 'Oturunca', still: 'Durunca' }, BN = { smart: 'Akıllı', greedy: 'Orta', random: 'Rahat' };
+const flowRows = [], lvlRows = [], costRows = [], campRows = []; let running = false;
+const fmt = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
+const wait = () => new Promise(r => setTimeout(r, 0));
+let done = 0, total = 1; const prog = f => { $('#prog').style.width = ((done + f) / total * 100) + '%'; };
+async function runFlow(c, n, bot, keep) { const e = new Engine(c, TEST_LEVELS.free, keep); while (e.st.moves < n) { for (let i = 0; i < 40 && e.st.moves < n; i++) { settle(e); if (!botMove(e, bot)) e.tick(); } prog(e.st.moves / n); await wait(); } settle(e); return e.st; }
+async function runLvl(c, L, n, bot) { let win = 0, left = 0, pu = 0, co = 0, mv = 0, sh = 0; for (let i = 0; i < n; i++) { const r = RG.playLevel({ ...c, seed: c.seed == null ? undefined : c.seed + i }, L, bot); mv = movesFor(L, r.e.W, r.e.H); if (r.win) { win++; left += r.left; } pu += r.pu; co += r.combos; sh += r.shuffles; if (i % 4 === 0) { prog(i / n); await wait(); } } return { win, left, pu, co, mv, sh }; }
+async function runBase(c, n, bot, Kh = 60) { const cum = Array(Kh + 1).fill(0); for (let i = 0; i < n; i++) { const e = new Engine(c, TEST_LEVELS.free, true); let g = 0; while (e.st.moves < Kh && g++ < 4000) { settle(e); cum[e.st.moves] += puSum(e.st); if (!botMove(e, bot)) e.tick(); } settle(e); cum[Kh] += puSum(e.st); if (i % 5 === 0) { prog(i / n * .3); await wait(); } } return cum.map((v, k) => k ? v / n / k : 0); }
+async function runClear(c, L, n, bot) { let mv = 0, pu = 0, dn = 0, g0 = 0; const hit = { tap: 0, casc: 0, pu: 0 }; for (let i = 0; i < n; i++) { const r = RG.playLevel(c, L, bot, { unlimited: true, cap: 120 }); g0 += r.e.goal0.all; if (r.win) dn++; mv += r.used; pu += r.pu; for (const k in hit) hit[k] += r.e.st.hit[k]; if (i % 4 === 0) await wait(); } const H = hit.tap + hit.casc + hit.pu || 1; return { mv: mv / n, ppm: pu / mv, done: dn / n, units: g0 / n, tap: hit.tap / H, casc: hit.casc / H, pu: hit.pu / H }; }
+async function runCost(v, n, bot) { const base = await runBase(v, Math.max(40, n), bot); for (const [i, k] of OBS_TESTS.entries()) { const r = await runClear(v, TEST_LEVELS[k], n, bot); const b = base[Math.max(1, Math.min(60, Math.round(r.mv)))];
+  costRows.push([SZN[v.size], refName(v), v.colors, BN[bot], TEST_LEVELS[k].name, n, fmt(r.done * 100) + '%', fmt(r.mv), fmt(r.units), fmt(r.ppm * 100), fmt(b * 100), Math.round((1 - r.ppm / b) * 100) + '%', pct(r.tap, 1), pct(r.casc, 1), pct(r.pu, 1)]); prog(.3 + .7 * (i + 1) / OBS_TESTS.length); tables(); } }
+async function runCamp(v, n) {
+  for (const [i, L] of CAMP.entries()) { const res = {}; let ppm = 0, shf = 0;
+    for (const b of ['smart', 'greedy', 'random']) { let w = 0; for (let j = 0; j < n; j++) { const r = RG.playLevel({ refill: v.refill, refillWhen: L.refill || v.refillWhen, casc: v.casc, tapCombo: v.tapCombo, seed: v.seed == null ? undefined : v.seed + j }, L, b); if (r.win) w++; if (b === 'smart') { ppm += r.pu / Math.max(1, r.used); shf += r.shuffles; } if (j % 10 === 0) { prog((i + (['smart', 'greedy', 'random'].indexOf(b) + j / n) / 3) / CAMP.length); await wait(); } } res[b] = w / n; }
+    const band = L.diff === 'Normal' ? [.5, .9] : L.diff === 'Zor' || L.diff === 'Çok zor' ? [.3, .5] : null, p = ppm / n, cls = band ? (p < band[0] ? 'lo' : p > band[1] ? 'hi' : '') : '';
+    campRows.push([`L${L.id} · ${L.name}`, L.board, L.diff, L.colors, L.moves, n, Math.round(res.smart * 100) + '%', Math.round(res.greedy * 100) + '%', Math.round(res.random * 100) + '%', [fmt(p * 100) .replace(/,(\d)$/, ',$1'), cls], fmt(shf / n)]); tables(); }
+}
+function tables() {
+  const T = (h, rows) => rows.length ? `<table><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => Array.isArray(x) ? `<td class="${x[1]}">${x[0]}</td>` : `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
+  $('#tcamp').innerHTML = T(['Level', 'Tahta', 'Zorluk', 'Renk', 'Hamle', 'Deneme', 'Akıllı kazanır', 'Orta kazanır', 'Rahat kazanır', 'PU/100 hamle (akıllı)', 'Karıştırma/level'], campRows);
+  $('#tflow').innerHTML = T(['Tahta', 'Akıllı dolum', 'Renk', 'Bot', 'Kaskad', 'Hamle', 'Nova', 'K.Delik', 'Roket', 'UFO', 'PU toplam', 'Kaskadlı hamle', 'En uzun kaskad', 'Şans payı', 'Yanına doğan', 'Kombo hazır hamle', 'Kombo', 'Karıştırma', 'Grup/hamle'], flowRows);
+  $('#tcost').innerHTML = T(['Tahta', 'Akıllı dolum', 'Renk', 'Bot', 'Engel leveli', 'Deneme', 'Bitirme', 'Bitirme hamlesi', 'Engel birimi', 'PU/100 hamle', 'Engelsiz PU/100', 'PU maliyeti', 'Hasar: dokunuş', 'Hasar: kaskad', 'Hasar: power-up'], costRows);
+  $('#tlvl').innerHTML = T(['Tahta', 'Akıllı dolum', 'Level', 'Hamle limiti', 'Bot', 'Renk', 'Kaskad', 'Deneme', 'Kazanma', 'Kalan hamle', 'PU/level', 'Kombo/level', 'Karıştırma/level'], lvlRows);
+}
+$('#bmode').onchange = ev => { $('#bn').value = ev.target.value === 'flow' ? 1500 : ev.target.value === 'camp' ? 60 : ev.target.value === 'cost' ? 60 : 100; };
+$('#run').onclick = async () => { if (running) return; running = true; $('#run').disabled = true;
+  const mode = $('#bmode').value, n = Math.max(10, Math.min(20000, +$('#bn').value || 100)), bot = $('#bbot').value, keep = $('#bkeep').value === 'keep', seed = seedVal();
+  const sizes = $('#bsize').value === 'all' && !mode.startsWith('c') ? Object.keys(SIZES) : [cfg.size]; let vs = [];
+  for (const size of sizes) vs = vs.concat($('#bref').checked ? REFS.map(([refill, refillWhen]) => ({ ...cfg, size, refill, refillWhen, seed })) : [{ ...cfg, size, seed }]);
+  done = 0; total = vs.length;
+  for (const v of vs) {
+    if (mode === 'flow') { const s = await runFlow(v, n, bot, keep), p = x => fmt(x * 100 / s.moves), t = puSum(s); flowRows.push([SZN[v.size], refName(v), v.colors, BN[bot], CS[v.casc], s.moves, p(s.pu.nova), p(s.pu.bh), p(s.pu.rocket), p(s.pu.ufo), p(t), pct(s.cascMoves, s.moves), s.maxChain, pct(s.luck, t), pct(s.adjBirth, t), pct(s.ready, s.moves), p(s.combos), p(s.shuffles), fmt(s.groups / s.moves)]); }
+    else if (mode === 'cost') await runCost(v, n, bot);
+    else if (mode === 'camp') await runCamp(v, n);
+    else { const L = LV(mode), r = await runLvl(v, L, n, bot), camp = mode.startsWith('c'); lvlRows.push([camp ? L.board : SZN[v.size], refName(v), lvName(mode), r.mv, BN[bot], camp ? L.colors : v.colors, CS[v.casc], n, fmt(r.win * 100 / n) + '%', r.win ? fmt(r.left / r.win) : '–', fmt(r.pu / n), fmt(r.co / n), fmt(r.sh / n)]); }
+    done++; tables(); }
+  $('#prog').style.width = '100%'; running = false; $('#run').disabled = false; };
+$('#clr').onclick = () => { flowRows.length = lvlRows.length = costRows.length = campRows.length = 0; tables(); $('#prog').style.width = '0'; };
+$('#copy').onclick = async ev => { const txt = [...document.querySelectorAll('.band table')].map(t => [...t.rows].map(r => [...r.cells].map(c => c.textContent).join('\t')).join('\n')).join('\n\n'); try { await navigator.clipboard.writeText(txt); ev.target.textContent = 'Kopyalandı'; } catch (_) { ev.target.textContent = 'Kopyalanamadı'; } setTimeout(() => ev.target.textContent = 'Kopyala', 1500); };
+
+// ---- örnek galerisi
+const setOf = l => new Set((l || []).map(([x, y]) => K(x, y)));
+function mb(W, H, cellFn, big) { let h = ''; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) h += cellFn(x, y); return `<div class="mb${big ? ' big' : ''}" style="grid-template-columns:repeat(${W},var(--m))">${h}</div>`; }
+function snapCell(sn, x, y, o) { const v = sn.g[y][x], k = K(x, y); let cls = sn.s[y][x] ? 'so' : '', inner = '';
+  if (v === '#') return '<i class="e"></i>';
+  if (v === null) {} else if (typeof v === 'number') inner = `<b style="--c:${CC[v]}"></b>`; else if (v === 'b') cls += ' bx'; else if (v.startsWith('p')) inner = `<svg class="${v.endsWith('v') ? 'v' : ''}"><use href="#${v.replace(/v$/, '')}"/></svg>`; else cls += ' ob';
+  if (o.gone?.has(k)) cls += ' cl'; if (o.sh?.has(k)) cls += ' sh'; if (o.tp?.has(k)) cls += ' tp'; if (o.nw && sn.n?.[y][x]) cls += ' nw';
+  if (o.spot && o.spot[0] === x && o.spot[1] === y) { cls += ' sp'; inner = `<svg class="${o.iv ? 'v' : ''}"><use href="#p${o.pu}"/></svg>`; }
+  return `<i class="${cls}">${inner}</i>`; }
+const RX = [['#####', 'Düz 5'], ['###|#..|#..', 'L'], ['###|.#.|.#.', 'T'], ['.#.|###|.#.', 'Artı'], ['####', 'Düz 4'], ['##|##', '2×2 kare'], ['###.|.###', '6 taş, içinde gizli 2×2'], ['####|#...|#...', '4 düz ve L birlikte'], ['#####|##...', '5 düz ve 2×2 birlikte'], ['###', '1×3 düz'], ['#.#|###', 'U, 5 taş'], ['##...|.##..|..##.|...##', 'Zikzak, 8 taş']];
+function rulesGal() { $('#rules').innerHTML = RX.map(([p, name]) => { const rows = p.split('|'), pts = []; rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '#') pts.push([x, y]); }));
+  const sh = Engine.prototype.shapeOf.call({}, pts), S = setOf(pts), Sh = setOf(sh?.cells), gone = sh ? S : new Set(), W = Math.max(...rows.map(r => r.length)), H = rows.length;
+  const brd = mb(W, H, (x, y) => { const k = K(x, y); if (!S.has(k)) return '<i class="e"></i>'; return `<i class="${gone.has(k) ? 'cl' : ''} ${Sh.has(k) ? 'sh' : ''}"><b style="--c:${CC[1]}"></b></i>`; }, true);
+  const res = sh ? `<span class="res"><svg${sh.t === 'rocket' && sh.axis === 'v' ? ' style="transform:rotate(90deg)"' : ''}><use href="#p${sh.t}"/></svg>${PUN[sh.t]}</span>` : '<span class="res none">Power-up yok</span>';
+  return `<figure class="ex"><span class="tag">${name}</span><div class="pair">${brd}<span>→</span>${res}</div><figcaption>${sh ? `Öbeğin ${pts.length} taşı da power-up'a gider.` : 'Şekil yok. Ne kadar büyük olursa olsun tahtada kalır, dokununca normal patlar.'}</figcaption></figure>`; }).join(''); }
+const CRIT = [['Nova çıkan kaskad', r => r.t === 'nova'], ['Kara Delik çıkan kaskad', r => r.t === 'bh'], ['Roket çıkan kaskad', r => r.t === 'rocket'], ['UFO çıkan kaskad', r => r.t === 'ufo'], ['Büyük öbeğin içinde gizli şekil', r => r.n >= r.ns + 3], ['Zincirin 3. ya da sonraki halkası', r => r.ord >= 3], ['Sadece eski taşlarla, oyuncunun kurduğu', r => r.nw === 0], ['Yeni taşlarla, şansa bağlı', r => r.nw >= Math.ceil(r.ns / 2)], ['Var olan power-up\'ın yanına doğdu, kombo hazır', r => r.adj]];
+function grab() { const e = new Engine({ ...cfg }, TEST_LEVELS.free, true); e.rec = []; e.recMax = 500; let g = 0; while (e.st.moves < 300 && e.rec.length < 500 && g++ < 5000) { settle(e); if (!botMove(e, 'smart')) e.tick(); }
+  const used = new Set(), out = []; for (const [label, f] of CRIT) { const pool = e.rec.filter((r, i) => f(r) && !used.has(i)); if (!pool.length) continue; const r = e.rnd(pool); used.add(e.rec.indexOf(r)); out.push([label, r]); }
+  $('#caughtInfo').textContent = `${SZN[cfg.size]} tahta, ${cfg.colors} renk, akıllı dolum ${refName(cfg).toLowerCase()} · botla ${e.st.moves} hamle oynandı, ${e.rec.length} kaskad görüldü${out.length < CRIT.length ? `; ${CRIT.length - out.length} örnek türü bu oyunda çıkmadı` : ''}.`;
+  $('#caught').innerHTML = out.map(([label, r]) => { const pm = r.pre, mv = pm.kind === 'tap' ? `${pm.n}'li ${CNAME[pm.col]} öbeğe dokunuldu` : pm.kind === 'combo' ? `${PUN[pm.t]} + ${PUN[pm.t2]} kombosu` : `${PUN[pm.t]} ateşlendi`;
+    const pre = mb(r.W, r.H, (x, y) => snapCell(pm.snap, x, y, { tp: setOf(pm.cells) })), now = mb(r.W, r.H, (x, y) => snapCell(r.now, x, y, { gone: setOf(r.gone), sh: setOf(r.shape), nw: true, spot: r.spot, pu: r.t, iv: r.t === 'rocket' && r.axis === 'v' }));
+    return `<figure class="ex"><span class="tag">${label}</span><div class="pair">${pre}<span>→</span>${now}</div><figcaption>H${r.move} · ${mv}. <b>${r.ord}. kaskad:</b> ${r.n}'li ${CNAME[r.col]} öbek → <b>${PUN[r.t]}</b>${r.t === 'rocket' ? (r.axis === 'v' ? ' (dikey)' : ' (yatay)') : ''}. Şeklin ${r.ns} taşından ${r.nw ? r.nw + ' tanesi bu hamlede yukarıdan geldi' : 'hiçbiri yeni değil'}.${r.adj ? ' Yanında power-up var, kombo hazır.' : ''}</figcaption></figure>`; }).join('') || '<p class="note">Bu ayarlarla örnek yakalanamadı.</p>'; }
+$('#grab').onclick = grab;
+$('#key').innerHTML = [['tp', 'Dokunulan öbek'], ['cl', 'Power-up\'a giden taşlar'], ['cl sh', 'Şekli oluşturan taşlar'], ['nw', 'Bu hamlede yukarıdan gelen taş'], ['sp', 'Power-up\'ın doğduğu kare']].map(([c, t]) => `<span><span class="mb" style="grid-template-columns:var(--m)"><i class="${c}">${c === 'sp' ? '<svg><use href="#procket"/></svg>' : `<b style="--c:${CC[3]}"></b>`}</i></span>${t}</span>`).join('');
+
+// başlangıç: ?level=c5 ya da #c5 ile doğrudan bir kampanya levelini aç
+const want = (location.hash || '').slice(1); if ([...$('#level').options].some(o => o.value === want)) $('#level').value = want;
+ui(); rulesGal(); newGame(); loop(); grab();
+}
+</script>
+</body></html>
