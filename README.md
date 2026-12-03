@@ -16,7 +16,7 @@ The repo contains:
 - a **test bench** that plays the same engine with three bots (planning, goal-focused, random) to measure power-ups per move, luck share, shuffles and win rates,
 - design docs (story, items, obstacles, mechanics, level data) in Turkish.
 
-Plain HTML, CSS and JavaScript; no build step, no dependencies.
+Plain HTML, CSS and JavaScript; no build step and no libraries. The only external file is the Google Fonts stylesheet (Cinzel, Nunito); offline the game falls back to system fonts.
 
 ---
 
@@ -24,7 +24,9 @@ Plain HTML, CSS and JavaScript; no build step, no dependencies.
 
 Depoyu indirip `index.html` dosyasını tarayıcıda açın. Test tezgâhı için `lab.html`.
 
-GitHub Pages açıksa oyun doğrudan şu adreste oynanır: `https://<kullanıcı-adı>.github.io/royal-galactic/`
+GitHub Pages açıksa oyun doğrudan şu adreste oynanır: https://minchi-12.github.io/Royal-Galactic/
+
+Tek dış bağlantı Google Fonts (Cinzel, Nunito); internet yoksa oyun sistem fontlarıyla çalışır.
 
 ## Dokümanlar
 

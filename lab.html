@@ -191,7 +191,7 @@ async function runCamp(v, n) {
   for (const [i, L] of CAMP.entries()) { const res = {}; let ppm = 0, shf = 0;
     for (const b of ['smart', 'greedy', 'random']) { let w = 0; for (let j = 0; j < n; j++) { const r = RG.playLevel({ refill: v.refill, refillWhen: L.refill || v.refillWhen, casc: v.casc, tapCombo: v.tapCombo, seed: v.seed == null ? undefined : v.seed + j }, L, b); if (r.win) w++; if (b === 'smart') { ppm += r.pu / Math.max(1, r.used); shf += r.shuffles; } if (j % 10 === 0) { prog((i + (['smart', 'greedy', 'random'].indexOf(b) + j / n) / 3) / CAMP.length); await wait(); } } res[b] = w / n; }
     const band = L.diff === 'Normal' ? [.5, .9] : L.diff === 'Zor' || L.diff === 'Çok zor' ? [.3, .5] : null, p = ppm / n, cls = band ? (p < band[0] ? 'lo' : p > band[1] ? 'hi' : '') : '';
-    campRows.push([`L${L.id} · ${L.name}`, L.board, L.diff, L.colors, L.moves, n, Math.round(res.smart * 100) + '%', Math.round(res.greedy * 100) + '%', Math.round(res.random * 100) + '%', [fmt(p * 100) .replace(/,(\d)$/, ',$1'), cls], fmt(shf / n)]); tables(); }
+    campRows.push([`L${L.id} · ${L.name}`, L.board, L.diff, L.colors, L.moves, n, Math.round(res.smart * 100) + '%', Math.round(res.greedy * 100) + '%', Math.round(res.random * 100) + '%', [fmt(p * 100), cls], fmt(shf / n)]); tables(); }
 }
 function tables() {
   const T = (h, rows) => rows.length ? `<table><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => Array.isArray(x) ? `<td class="${x[1]}">${x[0]}</td>` : `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
@@ -203,7 +203,7 @@ function tables() {
 $('#bmode').onchange = ev => { $('#bn').value = ev.target.value === 'flow' ? 1500 : ev.target.value === 'camp' ? 60 : ev.target.value === 'cost' ? 60 : 100; };
 $('#run').onclick = async () => { if (running) return; running = true; $('#run').disabled = true;
   const mode = $('#bmode').value, n = Math.max(10, Math.min(20000, +$('#bn').value || 100)), bot = $('#bbot').value, keep = $('#bkeep').value === 'keep', seed = seedVal();
-  const sizes = $('#bsize').value === 'all' && !mode.startsWith('c') ? Object.keys(SIZES) : [cfg.size]; let vs = [];
+  const sizes = $('#bsize').value === 'all' && mode !== 'camp' && !/^c\d/.test(mode) ? Object.keys(SIZES) : [cfg.size]; let vs = [];
   for (const size of sizes) vs = vs.concat($('#bref').checked ? REFS.map(([refill, refillWhen]) => ({ ...cfg, size, refill, refillWhen, seed })) : [{ ...cfg, size, seed }]);
   done = 0; total = vs.length;
   for (const v of vs) {
