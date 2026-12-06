@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0a26"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Royal Galactic</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%23e9c46a%22/%3E%3C/svg%3E">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 <style>
-/* oyun ekranları */
+/* game screens */
 .planet{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:clamp(14px,3vw,32px);align-items:center}
 @media(max-width:760px){.planet{grid-template-columns:minmax(0,1fr)}.orb{max-width:150px;margin-inline:auto}}
 .orb{aspect-ratio:1;border-radius:50%;position:relative;box-shadow:0 0 60px var(--glow),inset -24px -20px 50px #0009}
@@ -14,6 +16,8 @@
 .orb.moon::before{content:'';position:absolute;left:14%;right:14%;top:-14%;height:30%;background:linear-gradient(#f3d47f,#c99a35);clip-path:polygon(0 100%,8% 20%,30% 60%,50% 0,70% 60%,92% 20%,100% 100%)}
 .orb.garden{--glow:#2fc46a55;background:radial-gradient(circle at 35% 30%,#d9ffe6,#5fd88a 30%,#1f7a46 62%,#0b2a1a)}
 .orb.garden::after{content:'';position:absolute;inset:38% -16%;border-radius:50%;border:5px solid #a25bffaa;transform:rotate(-14deg)}
+.orb.ball{--glow:#ff7ad955;background:radial-gradient(circle at 35% 30%,#ffe3f6,#e07ad0 30%,#7a2f8f 62%,#250b33)}
+.orb.ball::after{content:'';position:absolute;inset:34% -20%;border-radius:50%;border:6px solid #e9c46acc;border-top-color:#e9c46a33;transform:rotate(-20deg)}
 .orb.dim{filter:grayscale(.85) brightness(.55)}
 .pmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}
 .nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -27,10 +31,12 @@
 .node.done::after{content:'★';position:absolute;top:6px;right:10px;color:var(--gold);font-size:18px}
 .node.lock{opacity:.45;cursor:not-allowed}.node.lock .n{border-color:var(--line);color:var(--mut)}
 .node.next{border-color:var(--gold);box-shadow:0 0 16px #e9c46a44}
-.dz{color:#ff9aa5}.dw{color:#c9a2ff}.dr{color:#7ee2a0}
+.dz{color:#ff9aa5}.dw{color:#c9a2ff}.dr{color:#7ee2a0}.dn{color:var(--cy)}
+.node.cel{min-height:0;grid-template-columns:auto minmax(0,1fr)}.node.cel .n{font-size:20px;border-color:#7ee2a0;color:#7ee2a0}
+.node .new{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--cy);letter-spacing:.02em}
 .testbar{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:18px;color:var(--mut);font-size:14px}
 .chk{display:flex;gap:8px;align-items:center;cursor:pointer;color:var(--ink)}.chk input{width:20px;height:20px;accent-color:var(--gold)}
-/* oyun */
+/* play */
 .hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .hud .moves{font-size:15px}.hud .moves b{font-size:24px}
 .lvname{font:700 clamp(18px,2.6vw,24px)/1.1 Cinzel,serif;color:var(--gold);margin-right:auto}
@@ -54,20 +60,46 @@
 .side .card p{margin:0 0 8px;font-size:14px;color:var(--mut)}
 #log{list-style:none;margin:0;padding:0;font-size:14px;max-height:240px;overflow-y:auto}
 #log li{padding:4px 0;border-bottom:1px solid #ffffff10;color:var(--mut)}#log li:first-child{color:var(--ink);font-weight:600}
-/* modal içeriği */
+/* modal content */
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 .mth{max-width:220px;margin:0 auto 12px}
 .goals{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .pre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
 .pre .bst{min-height:76px}
 .warn{background:#2fc46a1f;border:1px solid #2fc46a66;border-radius:12px;padding:8px 12px;font-size:14px;margin-top:10px}
+.warn.red{background:#ff5d6c1a;border-color:#ff5d6c66}
+.tip{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;background:#9fe7ff14;border:1px solid #9fe7ff55;border-radius:14px;padding:10px 12px;margin:10px 0;font-size:15px}.tip b{color:var(--cy)}
+.tip .wz{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c9a2ff,#5b2fa8);display:grid;place-items:center;font:700 16px Cinzel,serif;color:#fff}
+.bst.lock{opacity:.45;cursor:not-allowed}.bst .lk{position:absolute;top:4px;right:6px;font-size:12px;font-weight:800;color:var(--mut)}
+.convoy{display:inline-flex;gap:4px}.convoy i{width:12px;height:12px;border-radius:50%;background:#ffffff1a;border:1px solid var(--gold2)}.convoy i.on{background:var(--gold)}
 .big{font:700 clamp(26px,5vw,38px)/1.1 Cinzel,serif;color:var(--gold);text-align:center;margin:4px 0 6px}
 .center{text-align:center;color:var(--mut)}
+/* phones: the board and the boosters share one screen; no double-tap zoom, room for notches */
+button,.node,.bst,.cell{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.wrap{padding-left:max(4vw,14px,env(safe-area-inset-left));padding-right:max(4vw,14px,env(safe-area-inset-right))}
+@media(max-width:600px){
+  .wrap{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  .top .sub{font-size:15px}.nav .btn{min-height:40px}
+  body.playing .wrap{padding:max(6px,env(safe-area-inset-top)) 6px max(10px,env(safe-area-inset-bottom))}
+  body.playing header.top{display:none}
+  .play{gap:8px}
+  #play .console{padding:5px;border-radius:16px;box-shadow:none}
+  #play .bwrap{--bh:calc(100svh - 245px)}
+  .hud{gap:5px;margin-bottom:6px}.hud .pill{padding:3px 8px}.hud .moves b{font-size:20px}
+  .lvname{flex-basis:100%;font-size:17px}
+  #hint{min-height:0;font-size:13px;margin:6px 2px 0}
+  .side{display:grid;gap:8px}.side .card{margin:0;padding:8px 10px}
+  .side .card h2,.side .card .note,#sideN,.side .card:last-child{display:none}
+  .side .row{margin-top:0!important}.side .row .btn{flex:1;min-height:40px}
+  .dock .bst{min-height:62px;padding:6px 4px}.dock .bst svg{width:28px;height:28px}.dock .bst b{font-size:12px}
+  .nodes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mbox{padding:16px 14px}.mth{max-width:160px}
+}
 </style></head><body>
 <div class="wrap">
 <header class="top">
-  <div><h1>Royal Galactic</h1><p class="sub">Dark King gezegenlerin ışığını çaldı. Taşları patlat, düşüşü oku; kaskad kurdukça power-up'lar kendiliğinden doğar.</p></div>
-  <nav class="nav"><span class="pill">Yıldız <b id="stars">0</b></span><a class="btn ghost" href="lab.html">Test tezgâhı</a></nav>
+  <div><h1>Royal Galactic</h1><p class="sub">The Dark King has stolen the planets' light. Blast the stones and read the fall: whenever the cascade builds a shape, a power-up is born by itself.</p></div>
+  <nav class="nav"><span class="pill" id="convoyPill" hidden>Royal Convoy <span class="convoy" id="convoy"></span></span><span class="pill">Stars <b id="stars">0</b></span><a class="btn ghost" href="lab.html">Test bench</a></nav>
 </header>
 
 <main id="map"></main>
@@ -80,9 +112,9 @@
       <div id="hint" aria-live="polite"></div>
     </section>
     <aside class="side">
-      <div class="card"><h2>Boosterlar</h2><div class="dock" id="dock"></div><p class="note">Boosterlar hamle harcamaz. Lazer, Starship ve Yörünge'de önce butona, sonra tahtaya dokun.</p></div>
-      <div class="card"><h2 id="sideT">Level</h2><p id="sideN"></p><div class="row" style="margin-top:4px"><button class="btn ghost" id="back">Haritaya dön</button><button class="btn ghost" id="restart">Baştan başla</button></div></div>
-      <div class="card"><h2>Olay günlüğü</h2><ul id="log"></ul></div>
+      <div class="card"><h2>Boosters</h2><div class="dock" id="dock"></div><p class="note">Boosters cost no move. For the Laser, Starship and Cannon, tap the button first, then the board.</p></div>
+      <div class="card"><h2 id="sideT">Level</h2><p id="sideN"></p><div class="row" style="margin-top:4px"><button class="btn ghost" id="back">Back to map</button><button class="btn ghost" id="restart">Restart</button></div></div>
+      <div class="card"><h2>Event log</h2><ul id="log"></ul></div>
     </aside>
   </div>
 </main>
@@ -97,118 +129,177 @@
 <script src="js/board.js"></script>
 <script>
 {
-const $ = s => document.querySelector(s), LV = window.RG_LEVELS, { Engine, GOALS, PUN } = RG;
+const $ = s => document.querySelector(s), LV = window.RG_LEVELS, CEL = window.RG_CELEBRATIONS, { Engine, GOALS, PUN } = RG;
 RGBoard.symbols();
-// ---- ilerleme (tek tarayıcıda tutulur)
-const TICK = 90; // ms; önceki sürümün yarı hızı
-const KEY = 'rg-progress-v1', INV0 = { rocket: 3, bh: 3, nova: 3, laser: 3, ship: 2, orbit: 2, zero: 2 };
-let P = { done: [], fails: {}, inv: { ...INV0 }, test: false };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) P = { ...P, ...s, inv: { ...INV0, ...s.inv } }; } catch (_) {}
+const byId = id => LV.find(L => L.id === id) || CEL.find(L => L.id === id);
+// ---- progress (kept in this browser only)
+const TICK = 90; // ms per engine tick
+const KEY = 'rg-progress-v2';
+// Boosters unlock on the roadmap levels (GDD B2.3): pre-level at L7, in-level at L8, 14, 17 and 19, each with free uses.
+const UNLOCK = { rocket: 7, bh: 7, nova: 7, laser: 8, ship: 14, orbit: 17, zero: 19 }, FREE = { rocket: 3, bh: 3, nova: 3, laser: 2, ship: 2, orbit: 2, zero: 2 };
+const CONVOY_FROM = 25, CONVOY_PU = ['rocket', 'ufo', 'bh'];
+let P = { done: [], fails: {}, inv: {}, granted: [], convoy: 0, test: false };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) P = { ...P, ...s }; } catch (_) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (_) {} };
-const isOpen = id => P.test || id === 1 || P.done.includes(id - 1);
-const has = k => P.test || P.inv[k] > 0;
+const isOpen = id => P.test || (typeof id === 'string' ? P.done.includes(CEL.find(c => c.id === id).after) : id === 1 || P.done.includes(id - 1));
+const unlocked = k => P.test || P.granted.includes(k);
+const has = k => P.test || (unlocked(k) && (P.inv[k] || 0) > 0);
 const use = k => { if (!P.test) P.inv[k]--; save(); };
+function grant(id) { const got = []; for (const k in UNLOCK) if (UNLOCK[k] <= id && !P.granted.includes(k)) { P.granted.push(k); P.inv[k] = (P.inv[k] || 0) + FREE[k]; got.push(k); } if (got.length) save(); return got; }
 
-const BOOST = { laser: ['Lazer Asası', 'Tek kare, 1 katman'], ship: ['Starship Geçişi', 'Bir satır'], orbit: ['Yörünge Topu', 'Bir sütun'], zero: ['Sıfır Yerçekimi', 'Karıştırır'] };
-const PRE = { rocket: 'Roket', bh: 'Kara Delik', nova: 'Nova' };
+const BOOST = { laser: ['Laser Scepter', 'One cell, one layer'], ship: ['Starship Pass', 'One row'], orbit: ['Orbital Cannon', 'One column'], zero: ['Zero Gravity', 'Reshuffles'] };
+const PRE = { rocket: 'Rocket', bh: 'Black Hole', nova: 'Nova' };
+const BNAME = k => (BOOST[k] || [PRE[k]])[0];
 const BICON = { laser: '<svg viewBox="0 0 100 100"><path d="M20 84 L66 38" stroke="#e9c46a" stroke-width="10" stroke-linecap="round"/><polygon points="60,30 70,14 80,30 92,36 76,44 70,60 64,44 50,38" fill="#ff7ad9"/></svg>',
   ship: '<svg viewBox="0 0 100 100"><path d="M8 50 H78" stroke="#ff7ad9" stroke-width="6" stroke-dasharray="8 6"/><path d="M60 36 L94 50 L60 64 L66 50 Z" fill="#f2efff" stroke="#e9c46a" stroke-width="4"/></svg>',
   orbit: '<svg viewBox="0 0 100 100"><circle cx="50" cy="18" r="12" fill="#2a5fd6" stroke="#e9c46a" stroke-width="4"/><rect x="42" y="32" width="16" height="62" rx="6" fill="#9fe7ff" opacity=".8"/></svg>',
   zero: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="none" stroke="#c9a2ff" stroke-width="5" stroke-dasharray="14 10"/><use href="#i0" x="18" y="18" width="26" height="26"/><use href="#i1" x="56" y="40" width="26" height="26"/><use href="#i3" x="26" y="56" width="24" height="24"/></svg>',
   rocket: '<svg viewBox="0 0 100 100"><use href="#procket"/></svg>', bh: '<svg viewBox="0 0 100 100"><use href="#pbh"/></svg>', nova: '<svg viewBox="0 0 100 100"><use href="#pnova"/></svg>' };
 const GICON = { b: '<svg><use href="#obox"/></svg>', m: '<svg><use href="#omail"/></svg>', e: '<svg><use href="#oegg"/></svg>', t: '<svg><use href="#otank"/></svg>', f: '<svg><use href="#ofield"/></svg>', v: '<svg><use href="#ovine"/></svg>', d: '<svg><use href="#odog"/></svg>', sh: '<svg><use href="#sfight"/></svg>' };
+const TUT = { crate: 'Cargo Crate', rocket: 'Comet Rocket', ufo: 'Royal UFO', soil: 'Terraform Soil', bh: 'Black Hole', nova: 'Nova Core', battle: 'Eclipse Battle', sat: 'Royal Satellite', crate2: '2-layer crates', tele: 'Star Post Teleporter', shield: 'Shield Ship', egg: 'Alien Egg', crate3: '3-layer crates', tank: 'Fuel Tank', mixer: 'Nebula Mixer', dog: 'Astronaut Dog', field: 'Force Field', vine: 'Cosmic Vine' };
 const gi = k => `<span class="gi ${k}">${GICON[k] || ''}</span>`;
-const dcls = d => d === 'Zor' || d === 'Çok zor' ? 'dz' : d === 'Savaş' ? 'dw' : d === 'Ödül' ? 'dr' : '';
+const dcls = d => d === 'Hard' || d === 'Very hard' ? 'dz' : d === 'Battle' ? 'dw' : d === 'Celebration' ? 'dr' : '';
 const goalsOf = L => new Engine({ seed: 1 }, L, true).goal0;
+const newOf = L => [L.tut && TUT[L.tut], ...(L.unlock || []).map(BNAME)].filter(Boolean);
+function drawConvoy() { const on = P.test || P.done.some(id => id >= CONVOY_FROM - 1); $('#convoyPill').hidden = !on; $('#convoy').innerHTML = [0, 1, 2].map(i => `<i class="${i < P.convoy ? 'on' : ''}"></i>`).join(''); $('#convoyPill').title = `Royal Convoy ${P.convoy}/3: ${P.convoy} ready power-up${P.convoy === 1 ? '' : 's'} at the next level's start`; }
 
-// ---- harita
+// ---- star map
+const PLANETS = [['Crown Moon', 'moon', 'The royal base, the launch ramp and the moon gardens are being rebuilt.'],
+  ['Garden Planet', 'garden', 'The royal greenhouses are being won back from the Dark King\'s fleet.'],
+  ['Ringed Ballroom', 'ball', 'The planet where the crown jewels once danced. After level 50 come the advanced obstacles: Mixer, Force Field, Dogs and Vines.']];
+function node(L, next) {
+  const st = P.done.includes(L.id) ? 'done' : !isOpen(L.id) ? 'lock' : L.id === next ? 'next' : '', cel = typeof L.id === 'string', nw = newOf(L);
+  return `<button class="node ${st}${cel ? ' cel' : ''}" data-id="${L.id}" aria-label="${cel ? 'Celebration round' : 'Level ' + L.id}, ${L.name}${st === 'lock' ? ', locked' : st === 'done' ? ', complete' : ''}"><span class="n">${cel ? '✦' : L.id}</span><span class="nm">${L.name}</span><span class="tg"><span class="${dcls(L.diff)}">${L.diff}</span> · ${L.board}</span>${nw.length ? `<span class="new">New: ${nw.join(', ')}</span>` : ''}${cel ? '' : RGBoard.thumb(L.map, '', L.soil)}</button>`;
+}
 function drawMap() {
-  $('#stars').textContent = P.done.length;
+  const won = P.done.filter(id => typeof id === 'number'); $('#stars').textContent = won.length; drawConvoy();
   const next = LV.find(L => !P.done.includes(L.id) && isOpen(L.id))?.id;
-  const planets = [['Taç Ay', 'moon', 'Kraliyet üssü, fırlatma rampası ve ay bahçesi yeniden kuruluyor.'], ['Bahçe Gezegeni', 'garden', 'Kraliyet seraları Dark King\'in filosundan kurtarılıyor.']];
-  $('#map').innerHTML = planets.map(([pn, cls, desc]) => { const ls = LV.filter(L => L.planet === pn), d = ls.filter(L => P.done.includes(L.id)).length, open = isOpen(ls[0].id);
-    return `<section class="band planet"><div class="orb ${cls}${open ? '' : ' dim'}" role="img" aria-label="${pn}, ${d}/10 aydınlandı" style="${open ? `filter:brightness(${(.6 + .4 * d / ls.length).toFixed(2)})` : ''}"></div><div>
-      <h2 style="font-size:clamp(22px,3vw,30px);margin:0">${pn}</h2><div class="pmeta"><span class="pill">Leveller <b>${ls[0].id}–${ls[ls.length - 1].id}</b></span><span class="pill${d === ls.length ? ' done' : ''}">Aydınlanan <b>${d}/${ls.length}</b></span></div><p class="sub" style="margin:-6px 0 14px">${desc}</p>
-      <div class="nodes">${ls.map(L => { const st = P.done.includes(L.id) ? 'done' : !isOpen(L.id) ? 'lock' : L.id === next ? 'next' : '';
-        return `<button class="node ${st}" data-id="${L.id}" aria-label="Level ${L.id}, ${L.name}${st === 'lock' ? ', kilitli' : st === 'done' ? ', tamamlandı' : ''}"><span class="n">${L.id}</span><span class="nm">${L.name}</span><span class="tg"><span class="${dcls(L.diff)}">${L.diff}</span> · ${L.board}</span>${RGBoard.thumb(L.map)}</button>`; }).join('')}</div></div></section>`; }).join('')
-    + `<div class="testbar"><label class="chk"><input type="checkbox" id="testMode" ${P.test ? 'checked' : ''}>Test modu: bütün leveller açık, boosterlar sınırsız</label><button class="btn ghost" id="reset">İlerlemeyi sıfırla</button></div>`;
-  $('#map').querySelectorAll('.node').forEach(b => b.onclick = () => { const id = +b.dataset.id; if (isOpen(id)) openStart(id); });
+  $('#map').innerHTML = PLANETS.map(([pn, cls, desc]) => { const ls = LV.filter(L => L.planet === pn), d = ls.filter(L => P.done.includes(L.id)).length, open = isOpen(ls[0].id);
+    const items = ls.flatMap(L => { const c = CEL.find(c => c.after === L.id); return c ? [L, c] : [L]; });
+    return `<section class="band planet"><div class="orb ${cls}${open ? '' : ' dim'}" role="img" aria-label="${pn}, ${d}/${ls.length} lit" style="${open ? `filter:brightness(${(.6 + .4 * d / ls.length).toFixed(2)})` : ''}"></div><div>
+      <h2 style="font-size:clamp(22px,3vw,30px);margin:0">${pn}</h2><div class="pmeta"><span class="pill">Levels <b>${ls[0].id}–${ls[ls.length - 1].id}</b></span><span class="pill${d === ls.length ? ' done' : ''}">Lit <b>${d}/${ls.length}</b></span></div><p class="sub" style="margin:-6px 0 14px">${desc}</p>
+      <div class="nodes">${items.map(L => node(L, next)).join('')}</div></div></section>`; }).join('')
+    + `<div class="testbar"><label class="chk"><input type="checkbox" id="testMode" ${P.test ? 'checked' : ''}>Test mode: every level open, boosters unlimited</label><button class="btn ghost" id="reset">Reset progress</button></div>`;
+  $('#map').querySelectorAll('.node').forEach(b => b.onclick = () => { const id = /^C/.test(b.dataset.id) ? b.dataset.id : +b.dataset.id; if (isOpen(id)) openStart(id); });
   $('#testMode').onchange = ev => { P.test = ev.target.checked; save(); drawMap(); };
-  $('#reset').onclick = ev => { if (ev.target.dataset.sure) { P = { done: [], fails: {}, inv: { ...INV0 }, test: P.test }; save(); drawMap(); } else { ev.target.dataset.sure = 1; ev.target.textContent = 'Emin misin? Tekrar bas'; } };
+  $('#reset').onclick = ev => { if (ev.target.dataset.sure) { P = { done: [], fails: {}, inv: {}, granted: [], convoy: 0, test: P.test }; save(); drawMap(); } else { ev.target.dataset.sure = 1; ev.target.textContent = 'Sure? Press again'; } };
 }
 
-// ---- level başlangıcı
+// ---- level start
 let cur = null, pre = new Set();
+const isCel = L => typeof L.id === 'string';
+const convoyOn = L => !isCel(L) && L.id >= CONVOY_FROM;
 function openStart(id) {
-  const L = LV[id - 1], g = goalsOf(L), fails = P.fails[id] || 0; cur = L; pre = new Set();
-  const draw = () => { $('#startB').innerHTML = `<h2 id="startT">Level ${L.id} · ${L.name}</h2>
-    <div class="tags"><span class="pill">${L.board}</span><span class="pill ${dcls(L.diff)}">${L.diff}</span><span class="pill">Renk <b>${L.colors}</b></span><span class="pill">Hamle <b>${L.moves}</b></span></div>
-    <div class="mth">${RGBoard.thumb(L.map)}</div>
+  const L = byId(id), fails = P.fails[id] || 0; cur = L; pre = new Set();
+  const got = isCel(L) ? [] : grant(L.id), g = goalsOf(L);
+  const draw = () => { $('#startB').innerHTML = `<h2 id="startT">${isCel(L) ? 'Celebration round' : 'Level ' + L.id} · ${L.name}</h2>
+    <div class="tags"><span class="pill">${L.board}</span><span class="pill ${dcls(L.diff)}">${L.diff}</span><span class="pill">Colours <b>${L.colors}</b></span><span class="pill">Moves <b>${L.moves}</b></span></div>
+    <div class="mth">${RGBoard.thumb(L.map, '', L.soil)}</div>
     <div class="goals">${GOALS.filter(([k]) => g[k]).map(([k, n]) => `<span class="pill">${gi(k)}${n} <b>${g[k]}</b></span>`).join('')}</div>
     <p class="sub" style="font-size:15px">${L.note}</p>
-    <h3>Level başı booster</h3><div class="pre">${Object.entries(PRE).map(([k, n]) => `<button class="bst${pre.has(k) ? ' on' : ''}" data-k="${k}" ${has(k) ? '' : 'disabled'} aria-pressed="${pre.has(k)}"><span class="ct">${P.test ? '∞' : P.inv[k]}</span>${BICON[k]}<b>${n}</b></button>`).join('')}</div>
-    ${fails >= 3 ? '<p class="warn">Bu levelde 3 kez üst üste kaybettin: bu denemede cömert dolum açık, kaskad şansı daha yüksek.</p>' : ''}
-    <div class="row"><button class="btn" id="go">Başla</button><button class="btn ghost" id="cancel">Vazgeç</button></div>`;
-    $('#startB').querySelectorAll('.pre .bst').forEach(b => b.onclick = () => { const k = b.dataset.k; pre.has(k) ? pre.delete(k) : pre.add(k); draw(); $('#startB').querySelector(`[data-k=${k}]`).focus(); });
+    ${L.tip ? `<div class="tip"><span class="wz" aria-hidden="true">W</span><span><b>The Wizard${L.tut ? ` · ${TUT[L.tut]}` : ''}:</b> ${L.tip}</span></div>` : ''}
+    ${got.length ? `<p class="warn">Unlocked: ${got.map(k => `${BNAME(k)} ×${FREE[k]}`).join(', ')} (free).</p>` : ''}
+    ${isCel(L) ? '' : `<h3>Pre-level boosters</h3><div class="pre">${Object.entries(PRE).map(([k, n]) => unlocked(k)
+      ? `<button class="bst${pre.has(k) ? ' on' : ''}" data-k="${k}" ${has(k) ? '' : 'disabled'} aria-pressed="${pre.has(k)}"><span class="ct">${P.test ? '∞' : P.inv[k] || 0}</span>${BICON[k]}<b>${n}</b></button>`
+      : `<button class="bst lock" disabled><span class="lk">L${UNLOCK[k]}</span>${BICON[k]}<b>${n}</b></button>`).join('')}</div>`}
+    ${convoyOn(L) && P.convoy ? `<p class="warn">Royal Convoy ${P.convoy}/3: ${CONVOY_PU.slice(0, P.convoy).map(k => PUN[k]).join(', ')} wait${P.convoy === 1 ? 's' : ''} on the board.</p>` : ''}
+    ${fails >= 3 ? '<p class="warn">Three losses in a row on this level: this attempt uses the generous refill, so cascades come more often.</p>' : ''}
+    <div class="row"><button class="btn" id="go">${isCel(L) ? 'Celebrate' : 'Play'}</button><button class="btn ghost" id="cancel">Cancel</button></div>`;
+    $('#startB').querySelectorAll('.pre .bst[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; pre.has(k) ? pre.delete(k) : pre.add(k); draw(); $('#startB').querySelector(`[data-k=${k}]`).focus(); });
     $('#go').onclick = () => { $('#startM').classList.remove('show'); startLevel(); };
     $('#cancel').onclick = () => $('#startM').classList.remove('show'); };
   draw(); $('#startM').classList.add('show'); $('#go').focus();
 }
 
-// ---- oyun
-let E = null, view = null, timer = null, target = null, extra = false, sig = '', ending = false;
+// ---- play
+let E = null, view = null, timer = null, target = null, extra = false, sig = '', ending = false, hintOn = false;
 function startLevel() {
   const L = cur, generous = (P.fails[L.id] || 0) >= 3;
-  E = new Engine({ refill: 100, refillWhen: generous ? 'chain' : (L.refill || 'always') }, L, true);
+  // Tutorials with a scripted first cascade use their fixed deal, as long as nothing else is placed on the board first.
+  const scripted = L.seed != null && !pre.size && !(convoyOn(L) && P.convoy);
+  E = new Engine({ refill: 100, refillWhen: generous ? 'chain' : (L.refill || 'always'), seed: scripted ? L.seed : undefined }, L, true);
   for (const k of pre) { if (has(k)) { E.placePU(k); use(k); } }
+  if (convoyOn(L)) CONVOY_PU.slice(0, P.convoy).forEach(k => E.placePU(k));
   extra = false; target = null; sig = ''; ending = false;
+  // First-move hint: the scripted group on power-up tutorials, otherwise the group that touches the most goals on other tutorials.
+  hintOn = !!L.tut && !pre.size;
   $('#map').hidden = true; $('#play').hidden = false; document.body.classList.add('playing'); window.scrollTo(0, 0);
-  $('#sideT').textContent = `Level ${L.id}`; $('#sideN').textContent = L.note;
+  $('#sideT').textContent = isCel(L) ? 'Celebration round' : `Level ${L.id}`; $('#sideN').textContent = L.note;
   if (!view) view = RGBoard.create($('#bwrap'), { onTap, onSwipe: (x, y, a, b) => { if (!target && E.g[y][x]?.k === 'p') E.tapPU(x, y, a, b); }, onChange: frame }); view.setTick(TICK);
-  E.say(generous ? 'Cömert dolum açık. Bir öbeğe dokun.' : 'Bir öbeğe dokun; düşen taşlar şekil kurarsa power-up kendiliğinden doğar.');
+  E.say(generous ? 'Generous refill is on. Tap a group.' : L.tip && L.tut ? L.tip : 'Tap a group; if the falling stones build a shape, a power-up is born by itself.');
   clearInterval(timer); timer = setInterval(() => { E.tick(); view.tickAt = performance.now(); frame(); }, TICK); frame();
 }
+function hintGroup() {
+  if (!hintOn || E.st.moves || !E.idle()) return null;
+  const L = cur; if (scriptedHint(L)) return E.groupAt(...L.hint, true);
+  let best = null, bv = 0; for (const c of E.clusters(true)) { if (c.length < 2 || E.shapeOf(c)) continue; const v = E.goalHits(c) * 10 + c.length; if (v > bv) { bv = v; best = c; } }
+  return best;
+}
+const scriptedHint = L => L.hint && E.seed === L.seed && E.groupAt(...L.hint, true).length >= 2;
 function onTap(x, y) {
   if (target) { if (E.booster(target, x, y)) { use(target); target = null; } frame(); return; }
   E.tap(x, y); frame();
 }
 function frame() {
   const L = cur; view.mark = target === 'laser' ? h => [h] : target === 'ship' ? h => E.line(0, h[1], 'h') : target === 'orbit' ? h => E.line(h[0], 0, 'v') : null;
+  view.hint = hintGroup();
   const r = view.render(E), gl = E.goals();
-  const hud = `<span class="lvname">Level ${L.id} · ${L.name}</span><span class="pill moves">Hamle <b>${E.movesLeft}</b></span>` + GOALS.filter(([k]) => E.goal0[k]).map(([k, n]) => `<span class="pill${gl[k] ? '' : ' done'}" title="${n}">${gi(k)}<b>${gl[k] || '✓'}</b></span>`).join('') + `<span class="pill${r.charging ? ' on' : ''}">Kaskad <b>${E.chain}</b></span>`;
+  const hud = `<span class="lvname">${isCel(L) ? 'Celebration' : 'Level ' + L.id} · ${L.name}</span><span class="pill moves">Moves <b>${E.movesLeft}</b></span>` + GOALS.filter(([k]) => E.goal0[k]).map(([k, n]) => `<span class="pill${gl[k] ? '' : ' done'}" title="${n}">${gi(k)}<b>${gl[k] || '✓'}</b></span>`).join('') + `<span class="pill${r.charging ? ' on' : ''}">Cascade <b>${E.chain}</b></span>`;
   if (hud !== sig) { $('#hud').innerHTML = hud; sig = hud; $('#log').innerHTML = E.log.slice(-30).reverse().map(l => `<li>${l}</li>`).join(''); dock(); }
-  $('#hint').innerHTML = target ? `<b>${BOOST[target][0]}:</b> ${target === 'laser' ? 'bir kare seç' : target === 'ship' ? 'bir satır seç' : 'bir sütun seç'}. Vazgeçmek için butona tekrar bas.`
-    : r.hv.length ? (r.hvSh ? `<b>${r.hv.length} taş</b> · içinde ${PUN[r.hvSh.t]} şekli var, kaskad birazdan dönüştürecek` : `<b>${r.hv.length} taş</b> patlar. Dokunuş power-up üretmez, düşen taşlar şekil kurarsa kaskad üretir`) : (E.log[E.log.length - 1] || '');
+  $('#hint').innerHTML = target ? `<b>${BOOST[target][0]}:</b> ${target === 'laser' ? 'pick a cell' : target === 'ship' ? 'pick a row' : 'pick a column'}. Press the button again to cancel.`
+    : view.hint && !r.hv.length ? `<b>Try the glowing group.</b> ${L.hint && E.seed === L.seed ? `Watch where the stones above it land: they will build a ${TUT[L.tut]}.` : 'It touches the most goals.'}`
+    : r.hv.length ? (r.hvSh ? `<b>${r.hv.length} stones</b> · it holds a ${PUN[r.hvSh.t]} shape; the cascade will convert it in a moment` : `<b>${r.hv.length} stones</b> blast. A tap never makes a power-up; the falling stones do, if they build a shape`) : (E.log[E.log.length - 1] || '');
   if (E.over && !ending) { ending = true; setTimeout(end, 500); }
 }
 function dock() {
-  $('#dock').innerHTML = Object.entries(BOOST).map(([k, [n, d]]) => `<button class="bst${target === k ? ' on' : ''}" data-k="${k}" ${has(k) && !E.over ? '' : 'disabled'} aria-pressed="${target === k}" title="${d}"><span class="ct">${P.test ? '∞' : P.inv[k]}</span>${BICON[k]}<b>${n}</b></button>`).join('');
-  $('#dock').querySelectorAll('.bst').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'zero') { if (E.booster('zero')) use('zero'); target = null; } else target = target === k ? null : k; sig = ''; frame(); });
+  $('#dock').innerHTML = Object.entries(BOOST).map(([k, [n, d]]) => unlocked(k)
+    ? `<button class="bst${target === k ? ' on' : ''}" data-k="${k}" ${has(k) && !E.over ? '' : 'disabled'} aria-pressed="${target === k}" title="${d}"><span class="ct">${P.test ? '∞' : P.inv[k] || 0}</span>${BICON[k]}<b>${n}</b></button>`
+    : `<button class="bst lock" disabled title="Unlocks at level ${UNLOCK[k]}"><span class="lk">L${UNLOCK[k]}</span>${BICON[k]}<b>${n}</b></button>`).join('');
+  $('#dock').querySelectorAll('.bst[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'zero') { if (E.booster('zero')) use('zero'); target = null; } else target = target === k ? null : k; sig = ''; frame(); });
 }
+const reward = n => { const ks = Object.keys(UNLOCK).filter(unlocked), got = []; for (let i = 0; i < n && ks.length; i++) { const k = ks[Math.floor(Math.random() * ks.length)]; P.inv[k] = (P.inv[k] || 0) + 1; got.push(BNAME(k)); } return got; };
+const nextOf = L => isCel(L) ? byId(L.after + 1) : LV.find(x => x.id === L.id + 1);
 function end() {
-  const L = cur, win = E.over === 'win', gl = E.goals();
-  if (win) { if (!P.done.includes(L.id)) P.done.push(L.id); P.fails[L.id] = 0; const ks = Object.keys(INV0), k = ks[Math.floor(Math.random() * ks.length)]; P.inv[k]++; save();
-    const nx = LV[L.id];
-    $('#endB').innerHTML = `<p class="big" id="endT">Gezegen aydınlanıyor!</p><p class="center">Level ${L.id} tamam · ${E.movesLeft} hamle arttı · ${Object.values(E.st.pu).reduce((a, b) => a + b, 0)} power-up · ${E.st.combos} kombo</p>
-      <p class="center">Ödül: +1 ${(BOOST[k] || [PRE[k]])[0]}</p><div class="row" style="justify-content:center">${nx ? '<button class="btn" id="nx">Sonraki level</button>' : ''}<button class="btn ghost" id="toMap">Harita</button></div>`;
-    if (nx) $('#nx').onclick = () => { closeEnd(); openStart(nx.id); };
+  const L = cur, win = E.over === 'win', gl = E.goals(), pus = Object.values(E.st.pu).reduce((a, b) => a + b, 0);
+  const cel = CEL.find(c => c.after === L.id), nx = nextOf(L);
+  if (isCel(L)) { // no-fail: every celebration round pays out
+    if (!P.done.includes(L.id)) P.done.push(L.id); const got = reward(win ? 3 : 2); save();
+    $('#endB').innerHTML = `<p class="big" id="endT">${win ? 'What a party!' : 'Celebration over!'}</p><p class="center">${pus} power-ups · ${E.st.combos} combos</p><p class="center">Reward: ${got.map(g => '+1 ' + g).join(', ') || 'a lit sky'}</p>
+      <div class="row" style="justify-content:center">${nx ? '<button class="btn" id="nx">Next level</button>' : ''}<button class="btn ghost" id="toMap">Map</button></div>`;
+  } else if (win) {
+    if (!P.done.includes(L.id)) P.done.push(L.id); P.fails[L.id] = 0; const got = reward(1);
+    if (convoyOn(L)) P.convoy = Math.min(3, P.convoy + 1); save();
+    $('#endB').innerHTML = `<p class="big" id="endT">${L.diff === 'Battle' ? 'The fleet is down!' : 'The planet grows brighter!'}</p><p class="center">Level ${L.id} complete · ${E.movesLeft} moves left · ${pus} power-ups · ${E.st.combos} combos</p>
+      <p class="center">Reward: ${got.map(g => '+1 ' + g).join(', ') || '1 star'}${convoyOn(L) ? ` · Royal Convoy ${P.convoy}/3` : ''}</p>
+      <div class="row" style="justify-content:center">${cel ? '<button class="btn" id="cel">Celebration round</button>' : ''}${nx ? `<button class="btn${cel ? ' ghost' : ''}" id="nx">Next level</button>` : ''}<button class="btn ghost" id="toMap">Map</button></div>`;
+    if (cel) $('#cel').onclick = () => { closeEnd(); openStart(cel.id); };
   } else {
     P.fails[L.id] = (P.fails[L.id] || 0) + 1; save();
-    $('#endB').innerHTML = `<p class="big" id="endT">${E.stuck ? 'Tahta kilitlendi' : 'Hamle bitti'}</p><p class="center">Kalan: ${GOALS.filter(([k]) => gl[k]).map(([k, n]) => `${gl[k]} ${n.toLowerCase()}`).join(', ')}</p>
-      ${P.fails[L.id] >= 3 ? '<p class="warn">3 kayıp üst üste: bir sonraki denemede cömert dolum açılacak.</p>' : ''}
-      <div class="row" style="justify-content:center">${!extra && !E.stuck ? '<button class="btn" id="plus">+5 hamle</button>' : ''}<button class="btn ${extra || E.stuck ? '' : 'ghost'}" id="again">Tekrar dene</button><button class="btn ghost" id="toMap">Harita</button></div>`;
+    const risk = convoyOn(L) && P.convoy > 0;
+    $('#endB').innerHTML = `<p class="big" id="endT">${E.stuck ? 'Board locked' : 'Out of moves'}</p><p class="center">Left: ${GOALS.filter(([k]) => gl[k]).map(([k, n]) => `${gl[k]} ${n.toLowerCase()}`).join(', ')}</p>
+      ${risk ? `<p class="warn red">Giving up now ends your Royal Convoy (${P.convoy}/3).</p>` : ''}
+      ${P.fails[L.id] >= 3 ? '<p class="warn">Three losses in a row: the next attempt uses the generous refill.</p>' : ''}
+      <div class="row" style="justify-content:center">${!extra && !E.stuck ? '<button class="btn" id="plus">+5 moves</button>' : ''}<button class="btn ${extra || E.stuck ? '' : 'ghost'}" id="again">Try again</button><button class="btn ghost" id="toMap">Map</button></div>`;
     if ($('#plus')) $('#plus').onclick = () => { extra = true; E.movesLeft += 5; E.over = null; ending = false; P.fails[L.id]--; save(); sig = ''; closeEnd(); };
-    $('#again').onclick = () => { closeEnd(); openStart(L.id); };
+    const giveUp = () => { if (convoyOn(L)) { P.convoy = 0; save(); } };
+    $('#again').onclick = () => { giveUp(); closeEnd(); openStart(L.id); };
+    $('#toMap').onclick = () => { giveUp(); closeEnd(); toMap(); };
+    $('#endM').classList.add('show'); $('#endB').querySelector('button')?.focus(); return;
   }
+  if (nx && $('#nx')) $('#nx').onclick = () => { closeEnd(); openStart(nx.id); };
   $('#toMap').onclick = () => { closeEnd(); toMap(); };
   $('#endM').classList.add('show'); $('#endB').querySelector('button')?.focus();
 }
 const closeEnd = () => $('#endM').classList.remove('show');
 function toMap() { clearInterval(timer); document.body.classList.remove('playing'); $('#play').hidden = true; $('#map').hidden = false; drawMap(); }
-$('#back').onclick = toMap; $('#restart').onclick = () => openStart(cur.id);
+// Leaving a level mid-attempt counts as giving up: it ends the Royal Convoy like a loss does.
+const quit = () => { if (E && !E.over && E.st.moves && convoyOn(cur) && P.convoy) { P.convoy = 0; save(); } };
+$('#back').onclick = () => { quit(); toMap(); }; $('#restart').onclick = () => { quit(); openStart(cur.id); };
 addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (target) { target = null; sig = ''; frame(); } else { $('#startM').classList.remove('show'); } } });
 drawMap();
-window.RGGame = { get engine() { return E; } }; // test tezgâhı ve otomasyon için
+// Offline play and "Install app" where the page is served over https (e.g. GitHub Pages); sandboxed previews refuse it quietly.
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (_) {}
+window.RGGame = { get engine() { return E; } }; // for the test bench and automation
 }
 </script>
 </body></html>

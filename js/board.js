@@ -1,16 +1,16 @@
-/* Royal Galactic — tahta çizici (oyun ve test tezgâhı ortak kullanır)
- * Hücreler her tick'te çizilir; uçuşlar (UFO, asteroit) ve efekt parçacıkları requestAnimationFrame ile akıcı çizilir.
+/* Royal Galactic — board renderer (shared by the game and the test bench)
+ * Cells are drawn every tick; flights (UFO, asteroid) and effect particles are drawn smoothly with requestAnimationFrame.
  */
 (function (root) {
 'use strict';
 const CC = ['#f7c531', '#3d8bff', '#a25bff', '#2fc46a', '#ff4d5e'];
 function symbols() { if (!document.getElementById('gl')) document.body.insertAdjacentHTML('afterbegin', root.RG_SPRITES); }
 
-// Kıymık renkleri: engel türüne göre
+// Chip colours, by obstacle kind
 const CHIP = { b: ['#c88a4c', '#8c5426', '#e9c46a'], u: ['#5aa2ff', '#cfe4ff', '#e9c46a'], m: ['#fff', '#e2344c', '#9fe7ff'], e: ['#dcc6ff', '#9a6fd0', '#fff'], t: ['#9fe7ff', '#e9c46a', '#fff'],
   x: ['#ff4d5e', '#3d8bff', '#e9c46a'], f: ['#9fe7ff', '#e9f8ff', '#bff0ff'], v: ['#56d276', '#1f7a3a', '#b8f5a2'], a: ['#a25bff', '#ff4d5e', '#c9a2ff'], h: ['#a25bff', '#c9a2ff', '#9fe7ff'], y: ['#a25bff', '#ff9d2e', '#c9a2ff'], B: ['#a25bff', '#e9c46a', '#ff4d5e'], soil: ['#7ee2a0', '#b8f5a2', '#ffe680'] };
 
-function satSVG(o) { // gövde + iki kanatta 4'er panel; kalan paneller parlak
+function satSVG(o) { // body + 4 panels on each wing; remaining panels are lit
   const P = [[2, 20], [2, 62], [2, 104], [2, 146], [158, 20], [158, 62], [158, 104], [158, 146]];
   return `<svg viewBox="0 0 200 200"><rect x="38" y="86" width="124" height="10" fill="url(#gSteel)"/><rect x="38" y="104" width="124" height="10" fill="url(#gSteel)"/>
   ${P.map(([x, y], i) => `<rect x="${x}" y="${y}" width="40" height="36" rx="5" fill="${i < o.hp ? '#2a5fd6' : '#ffffff10'}" stroke="${i < o.hp ? '#9fc8ff' : '#ffffff22'}" stroke-width="3"/>${i < o.hp ? `<path d="M${x + 4} ${y + 18}h32M${x + 20} ${y + 4}v28" stroke="#9fc8ff" stroke-width="1.5" opacity=".6"/><rect x="${x + 4}" y="${y + 4}" width="14" height="6" rx="3" fill="#fff" opacity=".35"/>` : ''}`).join('')}
@@ -44,10 +44,11 @@ function cellHTML(c) {
     case 'f': return '<svg class="g fill"><use href="#ofield"/></svg>';
     case 'v': return '<svg class="g fill"><use href="#ovine"/></svg>';
     case 'd': return '<svg class="g"><use href="#odog"/></svg>';
+    case 'w': return '<svg class="g fill"><use href="#owall"/></svg>';
     case 'a': return `<svg class="g${c.dir < 0 ? ' flip' : ''}"><use href="#sfight"/></svg><b class="hp">${c.hp}</b>`;
     case 'h': return `<svg class="g"><use href="#sshield"/></svg><b class="hp">${c.hp}</b>`;
     case 'y': return `<svg class="g"><use href="#smine"/></svg><b class="hp">${c.hp}</b><b class="cd">${c.cd}</b>`;
-    default: return ''; // u, x, B üst katmanda tek parça çizilir
+    default: return ''; // u, x, B are drawn as one piece on the overlay layer
   }
 }
 
@@ -55,7 +56,7 @@ function create(wrap, opt = {}) {
   wrap.innerHTML = '<div class="board"></div><div class="ovl"></div><div class="beams"></div><div class="fl"></div><div class="px"></div>';
   const board = wrap.querySelector('.board'), ovl = wrap.querySelector('.ovl'), fl = wrap.querySelector('.fl'), px = wrap.querySelector('.px'), beams = wrap.querySelector('.beams');
   let cells = [], built = '', E = null, down = null, ovSig = '', lastSeq = 0, raf = 0;
-  const view = { hover: null, mark: null, tickMs: 90, tickAt: performance.now() };
+  const view = { hover: null, mark: null, hint: null, tickMs: 90, tickAt: performance.now() };
   function build(e) {
     const { W, H } = e, key = W + 'x' + H + ':' + e.v.map(r => r.map(b => b ? 1 : 0).join('')).join('');
     if (E !== e) { lastSeq = e.evSeq; } E = e;
@@ -66,7 +67,7 @@ function create(wrap, opt = {}) {
   }
   const pos = (x, y, w = 1, h = 1) => `left:${x / E.W * 100}%;top:${y / E.H * 100}%;width:${w / E.W * 100}%;height:${h / E.H * 100}%`;
   const ctr = (x, y) => `left:${(x + .5) / E.W * 100}%;top:${(y + .5) / E.H * 100}%`;
-  // ---- efekt parçacıkları
+  // ---- effect particles
   function burst(e) {
     const s = E.W >= E.H ? 100 / E.W : 100 / E.H; let h = '';
     const add = (cls, style, life = 900) => { const d = document.createElement('div'); d.className = cls; d.setAttribute('style', style); px.appendChild(d); setTimeout(() => d.remove(), life); };
@@ -95,14 +96,14 @@ function create(wrap, opt = {}) {
     if (E.evSeq > lastSeq) { for (const ev of E.events) if (ev.seq > lastSeq) burst(ev); lastSeq = E.evSeq; }
     const hov = view.hover;
     if (hov && e.tappable(...hov) && e.g[hov[1]][hov[0]].k === 'i' && !view.mark) { hv = e.groupAt(hov[0], hov[1], true); if (hv.length >= 2) hvSh = e.shapeOf(hv); else hv = []; }
-    const hs = new Set(hv.map(([x, y]) => x + ',' + y)), mk = view.mark && hov ? view.mark(hov) : null, ms = new Set((mk || []).map(([x, y]) => x + ',' + y));
+    const hs = new Set(hv.map(([x, y]) => x + ',' + y)), mk = view.mark && hov ? view.mark(hov) : null, ms = new Set((mk || []).map(([x, y]) => x + ',' + y)), hn = new Set((view.hint || []).map(([x, y]) => x + ',' + y));
     let charging = false; const objs = new Map();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const el = cells[y * W + x]; if (e.v[y][x]) continue; const c = e.g[y][x], k = x + ',' + y; let cls = 'cell', h = '';
       if (e.s[y][x]) cls += ' soil'; else if (e.s0?.[y][x]) cls += ' grass';
       const f = e.fx.get(k); if (f && e.t - f.t < R.FLASH) cls += ' fx-' + f.kind;
       if (c?.charge) { cls += ' charge'; charging = true; }
-      if (hs.has(k)) cls += ' hl'; if (ms.has(k)) cls += ' tg';
+      if (hs.has(k)) cls += ' hl'; if (ms.has(k)) cls += ' tg'; if (hn.has(k)) cls += ' hint';
       if (e.dark.has(x)) cls += ' dark';
       if (c && (c.k === 'u' || c.k === 'x' || c.k === 'B')) { cls += ' under'; if (!objs.has(c.o)) objs.set(c.o, c.k); }
       h = cellHTML(c);
@@ -118,7 +119,7 @@ function create(wrap, opt = {}) {
     if (!raf) raf = requestAnimationFrame(anim);
     return { hv, hvSh, charging };
   }
-  // ---- akıcı uçuşlar: UFO kendisi hedefe uçar, asteroit alevle düşer
+  // ---- smooth flights: the UFO flies to its target, the asteroid falls in flames
   const ease = p => p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
   function anim() {
     raf = 0; if (!E) return;
@@ -148,9 +149,9 @@ function create(wrap, opt = {}) {
   return view;
 }
 
-// Harita önizlemesi (level kartı ve modal)
-const TH = { '#': 'e', '.': '', s: 'so', '1': 'bx', '2': 'bx b2', '3': 'bx b3', U: 'sat', T: 'tel', e: 'egg', F: 'tnk', M: 'mix', k: 'fld', v: 'vin', d: 'dog', a: 'shp', h: 'shp', y: 'shp', B: 'bos' };
-function thumb(map, cls = '') { const W = map[0].length; return `<div class="th ${cls}" style="grid-template-columns:repeat(${W},1fr);aspect-ratio:${W}/${map.length}">${map.join('').split('').map(ch => `<i class="${TH[ch] ?? ''}"></i>`).join('')}</div>`; }
+// Map preview (level card and modal); an optional soil overlay shows as a soil rim under crates
+const TH = { '#': 'e', '.': '', s: 'so', '1': 'bx', '2': 'bx b2', '3': 'bx b3', U: 'sat', T: 'tel', e: 'egg', F: 'tnk', M: 'mix', k: 'fld', v: 'vin', d: 'dog', a: 'shp', h: 'shp', y: 'shp', B: 'bos', W: 'wal', R: 'pu', I: 'pu', O: 'pu', H: 'pu', N: 'pu' };
+function thumb(map, cls = '', soil) { const W = map[0].length; return `<div class="th ${cls}" style="grid-template-columns:repeat(${W},1fr);aspect-ratio:${W}/${map.length}">${map.join('').split('').map((ch, i) => `<i class="${TH[ch] ?? ''}${soil && soil[Math.floor(i / W)][i % W] === 's' && ch !== 's' ? ' us' : ''}"></i>`).join('')}</div>`; }
 
 root.RGBoard = { symbols, create, thumb, CC, cellHTML };
 })(window);

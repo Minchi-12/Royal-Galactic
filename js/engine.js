@@ -1,34 +1,35 @@
-/* Royal Galactic — oyun motoru
- * Tarayıcıda (window.RG) ve Node'da (module.exports) aynı kodla çalışır.
- * Kural kaynağı: Oyun Konsepti v2 + Çekirdek Mekanik v2.
- *   - Dokunuş yalnızca şekilsiz öbeği patlatır, power-up ateşler ya da iki power-up'ı birleştirir.
- *   - Power-up'ı kaskad üretir: oturan öbekte şekil varsa öbeğin tamamı o şeklin power-up'ına döner.
- *   - Şekil önceliği: 5+ düz Nova › L/T Kara Delik › 2×2 UFO › 4 düz Roket.
- *   - Akıllı dolum: yeni gelen taş şekil tamamlayacaksa rengi çevrilir (varsayılan %100).
+/* Royal Galactic — game engine
+ * Runs with the same code in the browser (window.RG) and in Node (module.exports).
+ * Rule source: Game Concept v2 + Core Mechanic v2 (Game Design Study, Part B).
+ *   - A tap only blasts a shapeless cluster, fires a power-up or merges two power-ups.
+ *   - Power-ups come from the cascade: when a settled cluster contains a shape, the whole cluster turns into that shape's power-up.
+ *   - Shape priority: straight 5+ Nova › L/T Black Hole › 2×2 UFO › straight 4 Rocket.
+ *   - Smart refill: a new stone that would complete a shape gets another colour (100% by default).
  */
 (function (root) {
 'use strict';
 
 const FLY = 8, FLASH = 6, CHARGE = 5;
-const CNAME = ['sarı', 'mavi', 'mor', 'yeşil', 'kırmızı'];
-const PUN = { rocket: 'Roket', ufo: 'UFO', bh: 'Kara Delik', nova: 'Nova' };
+const CNAME = ['yellow', 'blue', 'purple', 'green', 'red'];
+const PUN = { rocket: 'Rocket', ufo: 'UFO', bh: 'Black Hole', nova: 'Nova' };
 const RANK = { nova: 4, bh: 3, ufo: 2, rocket: 1 };
 
-// Engel türleri
-//  b Kargo Kutusu (hp 1-3; ast:true = Mayın Atıcı'nın asteroidi, hedef sayılmaz)
-//  u Kraliyet Uydusu 2×2 (o.hp=8)     m Yıldız Postası Teleportu (need/got)
-//  e Uzaylı Yumurtası (düşer)          t Yakıt Tankı (renkli tüpler)
-//  x Nebula Mikseri 2×1 (o.hp=5, from→to)   f Kuvvet Alanı (yalnız power-up/booster kırar)
-//  v Kozmik Sarmaşık (hasar almadığı hamlede yayılır)
-//  a Avcı Gemisi  h Kalkan Gemisi  y Mayın Atıcı  B Amiral Gemisi (çok kareli boss)
-//  d Kayıp Astronot Köpek: engel değil, düşen hedef; tahtanın dibine inince kurtarılır.
+// Obstacle kinds
+//  b Cargo Crate (hp 1-3; ast:true = a Mine Layer's asteroid, not a goal)
+//  u Royal Satellite 2×2 (o.hp=8)     m Star Post Teleporter (need/got)
+//  e Alien Egg (falls)                t Fuel Tank (coloured tubes)
+//  x Nebula Mixer 2×1 (o.hp=5, from→to)   f Force Field (only a power-up/booster breaks it)
+//  v Cosmic Vine (spreads on a move in which it took no damage)
+//  a Hunter  h Shield Ship  y Mine Layer  B Flagship (multi-cell boss)
+//  d Lost Astronaut Dog: not an obstacle but a falling goal; rescued when it reaches the bottom.
+//  w Meteor Wall: unbreakable cell, not a goal; stops the fall like any fixed obstacle.
 const OBS = new Set(['b', 'u', 'm', 'e', 't', 'x', 'f', 'v', 'a', 'h', 'y', 'B']);
-const STATIC = new Set(['b', 'u', 'm', 't', 'x', 'f', 'v', 'a', 'h', 'y', 'B']);
+const STATIC = new Set(['b', 'u', 'm', 't', 'x', 'f', 'v', 'a', 'h', 'y', 'B', 'w']);
 const SHIP = new Set(['a', 'h', 'y', 'B']);
 const MULTI = new Set(['u', 'x', 'B']);
-const OBN = { b: 'Kargo Kutusu', u: 'Kraliyet Uydusu', m: 'Yıldız Postası Teleportu', e: 'Uzaylı Yumurtası', t: 'Yakıt Tankı', x: 'Nebula Mikseri', f: 'Kuvvet Alanı', v: 'Kozmik Sarmaşık', a: 'Avcı Gemisi', h: 'Kalkan Gemisi', y: 'Mayın Atıcı', B: 'Amiral Gemisi' };
-// Hedef sayaçları (HUD sırası)
-const GOALS = [['b', 'Kutu'], ['s', 'Toprak'], ['u', 'Uydu paneli'], ['m', 'Mektup'], ['e', 'Yumurta'], ['t', 'Tank tüpü'], ['x', 'Mikser'], ['f', 'Kuvvet alanı'], ['v', 'Sarmaşık'], ['d', 'Astronot köpek'], ['sh', 'Filo canı']];
+const OBN = { b: 'Cargo Crate', u: 'Royal Satellite', m: 'Star Post Teleporter', e: 'Alien Egg', t: 'Fuel Tank', x: 'Nebula Mixer', f: 'Force Field', v: 'Cosmic Vine', a: 'Hunter', h: 'Shield Ship', y: 'Mine Layer', B: 'Flagship', w: 'Meteor Wall' };
+// Goal counters (HUD order)
+const GOALS = [['b', 'Crates'], ['s', 'Soil'], ['u', 'Satellite panels'], ['m', 'Letters'], ['e', 'Eggs'], ['t', 'Tank tubes'], ['x', 'Mixer'], ['f', 'Force fields'], ['v', 'Vines'], ['d', 'Astronaut dogs'], ['sh', 'Fleet HP']];
 
 const K = (x, y) => x + ',' + y;
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -36,38 +37,45 @@ const run = (x, y, dx, dy, n) => [...Array(n)].map((_, i) => [x + dx * i, y + dy
 
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-// ---- Serbest test levelleri (test tezgâhı). Yerleşimler 9×9 için, küçük tahtada oranla ölçeklenir.
+// ---- Free test levels (test bench). Layouts are for 9×9 and scale proportionally on smaller boards.
 const SIZES = { '9': [9, 9], '7': [7, 7], '6': [6, 6], '5': [5, 5], wide: [9, 3], tall: [3, 9] };
-const SZN = { '9': '9×9', '7': '7×7', '6': '6×6', '5': '5×5', wide: 'Yatay 9×3', tall: 'Dikey 3×9' };
+const SZN = { '9': '9×9', '7': '7×7', '6': '6×6', '5': '5×5', wide: 'Wide 9×3', tall: 'Tall 3×9' };
 function boxBand(e, hp) { const r = Math.floor(e.H * .35), rows = e.H >= 5 ? [r, r + 1] : [r], m = Math.floor(e.W / 3); rows.forEach(y => { for (let x = 0; x < e.W; x++) if (x < m || x >= e.W - m) e.g[y][x] = { k: 'b', hp }; }); }
 function placeOne(e, fx, fy, mk) { const x = Math.min(e.W - 1, Math.round(fx * (e.W - 1))), y = Math.min(e.H - 1, Math.round(fy * (e.H - 1))); if (!e.g[y][x]) e.g[y][x] = mk(); }
 function placeSat(e, fx, fy) { if (e.W < 2 || e.H < 2) return; const x = Math.min(e.W - 2, Math.round(fx * (e.W - 2))), y = Math.min(e.H - 2, Math.round(fy * (e.H - 2))); const cs = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]; if (cs.some(([a, b]) => e.g[b][a])) return; const o = { hp: 8, cells: cs }; cs.forEach(([a, b]) => e.g[b][a] = { k: 'u', o }); }
 const TEST_LEVELS = {
-  free: { name: 'Serbest tahta', moves: Infinity, setup() {} },
-  box1: { name: 'Kargo Kutusu · 1 katlı', moves: 25, setup(e) { boxBand(e, 1); } },
-  box2: { name: 'Kargo Kutusu · 2 katlı', moves: 25, setup(e) { boxBand(e, 2); } },
-  box3: { name: 'Kargo Kutusu · 3 katlı', moves: 25, setup(e) { boxBand(e, 3); } },
-  soil: { name: 'Terraform Toprağı', moves: 22, setup(e) { for (let y = e.H - Math.round(e.H * .45); y < e.H; y++) for (let x = 0; x < e.W; x++) e.s[y][x] = true; } },
-  sat: { name: 'Kraliyet Uydusu', moves: 25, setup(e) { for (const [fx, fy] of [[.15, .3], [.85, .3], [.15, .75], [.85, .75]]) placeSat(e, fx, fy); } },
-  tele: { name: 'Yıldız Postası Teleportu', moves: 25, setup(e) { for (const [fx, fy] of [[.25, .55], [.75, .55]]) placeOne(e, fx, fy, () => ({ k: 'm', need: 10, got: 0 })); } },
-  egg: { name: 'Uzaylı Yumurtası', moves: 22, setup(e) { const n = Math.max(3, Math.round(e.W * e.H * 12 / 81)); let i = 0; for (let y = 0; y < e.H && i < n; y++) for (let x = (y % 2); x < e.W && i < n; x += 2) { e.g[y][x] = { k: 'e', hp: 1 }; i++; } } },
-  tank: { name: 'Yakıt Tankı', moves: 28, setup(e) { for (const [fx, fy] of [[.2, .35], [.5, .35], [.8, .35], [.2, .7], [.5, .7], [.8, .7]]) placeOne(e, fx, fy, () => ({ k: 't', slots: Array(Math.min(4, e.cfg.colors)).fill(false) })); } }
+  free: { name: 'Free board', moves: Infinity, setup() {} },
+  box1: { name: 'Cargo Crate · 1 layer', moves: 25, setup(e) { boxBand(e, 1); } },
+  box2: { name: 'Cargo Crate · 2 layers', moves: 25, setup(e) { boxBand(e, 2); } },
+  box3: { name: 'Cargo Crate · 3 layers', moves: 25, setup(e) { boxBand(e, 3); } },
+  soil: { name: 'Terraform Soil', moves: 22, setup(e) { for (let y = e.H - Math.round(e.H * .45); y < e.H; y++) for (let x = 0; x < e.W; x++) e.s[y][x] = true; } },
+  sat: { name: 'Royal Satellite', moves: 25, setup(e) { for (const [fx, fy] of [[.15, .3], [.85, .3], [.15, .75], [.85, .75]]) placeSat(e, fx, fy); } },
+  tele: { name: 'Star Post Teleporter', moves: 25, setup(e) { for (const [fx, fy] of [[.25, .55], [.75, .55]]) placeOne(e, fx, fy, () => ({ k: 'm', need: 10, got: 0 })); } },
+  egg: { name: 'Alien Egg', moves: 22, setup(e) { const n = Math.max(3, Math.round(e.W * e.H * 12 / 81)); let i = 0; for (let y = 0; y < e.H && i < n; y++) for (let x = (y % 2); x < e.W && i < n; x += 2) { e.g[y][x] = { k: 'e', hp: 1 }; i++; } } },
+  tank: { name: 'Fuel Tank', moves: 28, setup(e) { for (const [fx, fy] of [[.2, .35], [.5, .35], [.8, .35], [.2, .7], [.5, .7], [.8, .7]]) placeOne(e, fx, fy, () => ({ k: 't', slots: Array(Math.min(4, e.cfg.colors)).fill(false) })); } }
 };
 const OBS_TESTS = ['box1', 'box2', 'box3', 'soil', 'sat', 'tele', 'egg', 'tank'];
 const movesFor = (L, W, H) => L.map ? L.moves : L.moves === Infinity ? Infinity : Math.max(8, Math.round(L.moves * (.4 + .6 * W * H / 81)));
 
-// ---- Harita ayrıştırıcı (kampanya levelleri)
-// .  taş        #  tahta dışı (boşluk)     s  toprak + taş
-// 1 2 3  Kargo Kutusu katı   U  uydu (2×2)   T  teleport   e  yumurta   F  yakıt tankı
-// M  Nebula Mikseri (2×1)   k  Kuvvet Alanı   v  sarmaşık   d  astronot köpek
-// a  Avcı Gemisi   h  Kalkan Gemisi   y  Mayın Atıcı   B  Amiral Gemisi (bitişik B'ler tek gemi)
+// ---- Map parser (campaign levels)
+// .  stone      #  off-board (gap)          s  soil + stone       W  Meteor Wall (unbreakable)
+// 1 2 3  Cargo Crate layers   U  satellite (2×2)   T  teleporter   e  egg   F  fuel tank
+// M  Nebula Mixer (2×1)   k  Force Field   v  vine   d  astronaut dog
+// a  Hunter   h  Shield Ship   y  Mine Layer   B  Flagship (adjacent B's form one ship)
+// Ready power-ups: R  Rocket (horizontal)   I  Rocket (vertical)   O  UFO   H  Black Hole   N  Nova
+// Optional L.soil: a second map of the same size; every 's' in it puts soil under whatever the main map holds
+// (soil under a crate is the "hidden layer" level role).
+const PUMAP = { R: ['rocket', 'h'], I: ['rocket', 'v'], O: ['ufo', null], H: ['bh', null], N: ['nova', null] };
 function loadMap(e, L) {
   const taken = new Set();
   for (let y = 0; y < e.H; y++) for (let x = 0; x < e.W; x++) {
     const ch = L.map[y][x] || '.';
     if (ch === '#') { e.v[y][x] = true; continue; }
+    if (L.soil?.[y]?.[x] === 's') e.s[y][x] = true;
     if (ch === 's') { e.s[y][x] = true; continue; }
     if ('123'.includes(ch)) e.g[y][x] = { k: 'b', hp: +ch };
+    else if (ch === 'W') e.g[y][x] = { k: 'w' };
+    else if (PUMAP[ch]) e.g[y][x] = { k: 'p', t: PUMAP[ch][0], dir: PUMAP[ch][1], lt: 0 };
     else if (ch === 'T') e.g[y][x] = { k: 'm', need: L.tele || 10, got: 0 };
     else if (ch === 'e') e.g[y][x] = { k: 'e', hp: 1, lt: 0 };
     else if (ch === 'd') e.g[y][x] = { k: 'd', lt: 0 };
@@ -78,10 +86,10 @@ function loadMap(e, L) {
     else if (ch === 'h') e.g[y][x] = { k: 'h', hp: 3 };
     else if (ch === 'y') e.g[y][x] = { k: 'y', hp: 2, cd: 3 };
     else if ((ch === 'U' || ch === 'M' || ch === 'B') && !taken.has(K(x, y))) {
-      // bitişik aynı harfleri tek nesneye topla
+      // gather adjacent identical letters into one object
       const cells = [], st = [[x, y]]; taken.add(K(x, y));
       while (st.length) { const [a, b] = st.pop(); cells.push([a, b]); for (const [dx, dy] of N4) { const nx = a + dx, ny = b + dy; if (nx < 0 || ny < 0 || nx >= e.W || ny >= e.H || taken.has(K(nx, ny)) || L.map[ny][nx] !== ch) continue; taken.add(K(nx, ny)); st.push([nx, ny]); } }
-      // uydular 2×2 bloklara bölünür
+      // satellites are split into 2×2 blocks
       if (ch === 'U') { const left = new Set(cells.map(c => K(...c))); for (const [a, b] of cells.sort((p, q) => p[1] - q[1] || p[0] - q[0])) { if (!left.has(K(a, b))) continue; const cs = [[a, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]].filter(c => left.has(K(...c))); cs.forEach(c => left.delete(K(...c))); const o = { hp: 8, cells: cs }; cs.forEach(([p, q]) => e.g[q][p] = { k: 'u', o }); } }
       else if (ch === 'M') { const mx = L.mixer || { from: 0, to: 1 }; const o = { hp: 5, max: 5, cells, from: mx.from, to: mx.to }; cells.forEach(([p, q]) => e.g[q][p] = { k: 'x', o }); }
       else { const hp = L.bossHp || 16; const o = { hp, max: hp, cells, cd: 4 }; cells.forEach(([p, q]) => e.g[q][p] = { k: 'B', o }); }
@@ -107,7 +115,7 @@ class Engine {
     this.movesLeft = movesFor(L, W, H); this.over = null;
     this.st = { moves: 0, pu: { nova: 0, bh: 0, rocket: 0, ufo: 0 }, blasted: 0, groups: 0, combos: 0, shuffles: 0, fired: 0, cascMoves: 0, maxChain: 0, bigSum: 0, luck: 0, fixed: 0, adjBirth: 0, ready: 0, boosters: 0, hit: { tap: 0, casc: 0, pu: 0 } };
     if (L.map) loadMap(this, L); else L.setup(this);
-    // boşluklara göre komşu tablosu: üstteki / alttaki ilk gerçek kare
+    // neighbour table that skips gaps: the first real cell above / below
     this.up = [...Array(H)].map(() => Array(W).fill(-1)); this.dn = [...Array(H)].map(() => Array(W).fill(-1));
     for (let x = 0; x < W; x++) { let last = -1; for (let y = 0; y < H; y++) { if (this.v[y][x]) continue; this.up[y][x] = last; if (last >= 0) this.dn[last][x] = y; last = y; } }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!this.v[y][x] && !this.g[y][x]) this.g[y][x] = this.it();
@@ -117,12 +125,12 @@ class Engine {
   inb(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H && !this.v[y][x]; }
   it() { return { k: 'i', c: Math.floor(this.r() * this.cfg.colors), lt: this.t, born: this.st.moves, fresh: this.ready }; }
   mov(c) { return !!c && (c.k === 'i' || c.k === 'p' || c.k === 'e' || c.k === 'd'); }
-  say(m) { this.log.push((this.st.moves ? 'H' + this.st.moves + ' · ' : '') + m); if (this.log.length > 80) this.log.shift(); }
+  say(m) { this.log.push((this.st.moves ? 'Move ' + this.st.moves + ' · ' : '') + m); if (this.log.length > 80) this.log.shift(); }
   later(d, fn) { this.pending.push({ at: this.t + d, fn }); }
   flash(x, y, kind = 'hit') { this.fx.set(K(x, y), { t: this.t, kind }); }
-  // Görsel olaylar (hasar, kırılma, roket izi...) — çizici sırayla tüketir, motor davranışını etkilemez.
+  // Visual events (damage, breaks, rocket trails...) — the renderer consumes them in order; they never change engine behaviour.
   ev(type, x, y, extra) { this.events.push(Object.assign({ seq: ++this.evSeq, t: this.t, type, x, y }, extra)); if (this.events.length > 200) this.events.splice(0, this.events.length - 200); }
-  // Bir taş dokunulabilir: hareketli, parlamıyor, bu tick düşmedi ve altındaki gerçek kare boş değil.
+  // A stone is tappable when it can move, is not glowing, did not fall this tick and the real cell below it is not empty.
   tappable(x, y) {
     if (!this.inb(x, y)) return false; const c = this.g[y][x];
     if (!this.mov(c) || c.charge || this.moved.has(K(x, y))) return false;
@@ -135,7 +143,7 @@ class Engine {
     return out;
   }
   clusters(settled) { const seen = new Set(), out = []; for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) { if (seen.has(K(x, y))) continue; const gr = this.groupAt(x, y, settled); if (!gr.length) continue; gr.forEach(([a, b]) => seen.add(K(a, b))); out.push(gr); } return out; }
-  // Şekil → power-up: 5+ düz Nova › L/T (3+3) Kara Delik › 2×2 UFO › 4 düz Roket. 1×3 ve şekilsiz öbekler power-up vermez.
+  // Shape → power-up: straight 5+ Nova › L/T (3+3) Black Hole › 2×2 UFO › straight 4 Rocket. 1×3 and shapeless clusters give nothing.
   shapeOf(cells) {
     if (cells.length < 4) return null;
     const S = new Set(cells.map(([x, y]) => K(x, y))), h = (x, y) => S.has(K(x, y));
@@ -148,7 +156,7 @@ class Engine {
     }
     return nova || bh || ufo || rocket;
   }
-  // Power-up en son oturan taşın karesinde doğar; eşitlikte şeklin ortasına en yakın kare.
+  // A power-up is born on the cell of the last stone to settle; ties go to the cell nearest the shape's centre.
   spot(sh) { const cx = sh.cells.reduce((s, c) => s + c[0], 0) / sh.cells.length, cy = sh.cells.reduce((s, c) => s + c[1], 0) / sh.cells.length; let best = sh.cells[0], bv = -Infinity; for (const [x, y] of sh.cells) { const v = (this.g[y][x].lt ?? 0) * 100 - Math.hypot(x - cx, y - cy); if (v > bv) { bv = v; best = [x, y]; } } return best; }
   fixStart() { for (let i = 0; i < 600; i++) { const bad = this.clusters(false).map(c => this.shapeOf(c)).filter(Boolean); if (!bad.length) return; for (const sh of bad) { const [x, y] = this.rnd(sh.cells), cell = this.g[y][x]; cell.c = (cell.c + 1 + Math.floor(this.r() * (this.cfg.colors - 1))) % this.cfg.colors; } } }
   goals() {
@@ -162,7 +170,7 @@ class Engine {
     }
     o.all = Object.values(o).reduce((a, b) => a + b, 0); return o;
   }
-  // Bot için: bu öbek patlarsa kaç hedefe dokunur (komşu engel + üstündeki toprak + üstünde köpek olan sütun)
+  // For the bots: how many goals this cluster touches if blasted (adjacent obstacles + soil under it + columns with a dog above)
   goalHits(c, col) {
     let n = 0; const b = new Set(), dogCols = new Set(); if (col == null && c.length) col = this.g[c[0][1]][c[0][0]]?.c;
     for (const [x, y] of c) {
@@ -178,19 +186,19 @@ class Engine {
     for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) {
       if (this.v[y][x] || g[y][x] !== null) continue;
       const ay = this.up[y][x];
-      if (ay < 0) { const n = this.it(); n._fx = 0; n._fy = -1; g[y][x] = n; mv.add(K(x, y)); continue; }      // sütunun en üst karesi üretir
+      if (ay < 0) { const n = this.it(); n._fx = 0; n._fy = -1; g[y][x] = n; mv.add(K(x, y)); continue; }      // the top cell of a column spawns
       const up = g[ay][x];
-      if (this.mov(up)) { g[y][x] = up; up.lt = this.t; up._fx = 0; up._fy = ay - y; g[ay][x] = null; mv.add(K(x, y)); continue; } // boşluktan da geçer
+      if (this.mov(up)) { g[y][x] = up; up.lt = this.t; up._fx = 0; up._fy = ay - y; g[ay][x] = null; mv.add(K(x, y)); continue; } // also falls across gaps
       if (up === null && feed[y][x]) continue;
-      for (const dx of (this.r() < .5 ? [-1, 1] : [1, -1])) {          // engelin altına çaprazdan kayma
+      for (const dx of (this.r() < .5 ? [-1, 1] : [1, -1])) {          // diagonal slide into the cell under an obstacle
         const nx = x + dx, sy = y - 1; if (!this.inb(nx, sy)) continue; const d = g[sy][nx], db = this.dn[sy][nx];
         if (this.mov(d) && (db < 0 || g[db][nx] !== null)) { g[y][x] = d; d.lt = this.t; d._fx = dx; d._fy = -1; g[sy][nx] = null; mv.add(K(x, y)); break; }
       }
     }
     this.moved = mv; this.falling = mv.size > 0; this.rescueDogs(); this.refillFix(); return this.falling;
   }
-  rescueDogs() { for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) { const c = this.g[y][x]; if (c?.k === 'd' && this.dn[y][x] < 0 && !this.moved.has(K(x, y))) { this.g[y][x] = null; this.dogsSaved++; this.flash(x, y, 'brk'); this.ev('dog', x, y); this.say('Astronot köpek kurtarıldı'); this.dirty = true; } } }
-  // AKILLI DOLUM: yeni taş oturduğu an, bulunduğu öbekte şekil kuruyorsa güç oranında şekil kurmayan bir renge çevrilir.
+  rescueDogs() { for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) { const c = this.g[y][x]; if (c?.k === 'd' && this.dn[y][x] < 0 && !this.moved.has(K(x, y))) { this.g[y][x] = null; this.dogsSaved++; this.flash(x, y, 'brk'); this.ev('dog', x, y); this.say('Astronaut dog rescued'); this.dirty = true; } } }
+  // SMART REFILL: the moment a new stone settles, if it completes a shape in its cluster it is recoloured (at the set strength) to a colour that completes none.
   refillOn() { const w = this.cfg.refillWhen; return w === 'always' || (w === 'chain' && this.sched >= 1); }
   makesShape(x, y) { return !!this.shapeOf(this.groupAt(x, y, false)); }
   refillFix() {
@@ -218,31 +226,31 @@ class Engine {
       this.checkEnd(); if (!this.over && !this.hasMove()) this.shuffle();
     }
   }
-  // Hamle sonu: düşman filosu, sarmaşık yayılması, karartma.
+  // End of move: enemy fleet, vine growth, blackout.
   turnEnd() {
     this.turns++; this.dark.clear();
     const all = []; for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.g[y][x]) all.push([x, y, this.g[y][x]]);
-    // Sarmaşık: bu hamlede hiç hasar almadıysa bir kareye yayılır
+    // Vine: spreads to one cell if no vine took damage this move
     const vines = all.filter(a => a[2].k === 'v');
     if (vines.length && !this.vineHit) {
-      const opts = []; for (const [x, y] of vines) for (const [dx, dy] of N4) { const c = this.g[y + dy]?.[x + dx]; if (c?.k === 'i' && !c.charge && this.inb(x + dx, y + dy) && this.up[y + dy][x + dx] >= 0) opts.push([x + dx, y + dy]); } // üretici karelere yayılmaz
-      if (opts.length) { const [x, y] = this.rnd(opts); this.g[y][x] = { k: 'v', hp: 1 }; this.flash(x, y, 'grow'); this.ev('grow', x, y); this.say('Sarmaşık yayıldı'); this.dirty = true; }
+      const opts = []; for (const [x, y] of vines) for (const [dx, dy] of N4) { const c = this.g[y + dy]?.[x + dx]; if (c?.k === 'i' && !c.charge && this.inb(x + dx, y + dy) && this.up[y + dy][x + dx] >= 0) opts.push([x + dx, y + dy]); } // never spreads onto spawn cells
+      if (opts.length) { const [x, y] = this.rnd(opts); this.g[y][x] = { k: 'v', hp: 1 }; this.flash(x, y, 'grow'); this.ev('grow', x, y); this.say('The vine spread'); this.dirty = true; }
     }
     this.vineHit = false;
-    // Avcı gemileri bir kare kayar
+    // Hunters slide one cell
     for (const [x, y, c] of all) if (c.k === 'a' && this.g[y][x] === c) {
       for (const d of [c.dir, -c.dir]) { const nx = x + d, t = this.g[y]?.[nx]; if (this.inb(nx, y) && t?.k === 'i' && !t.charge) { this.g[y][nx] = c; this.g[y][x] = t; t.lt = this.t; c.dir = d; this.dirty = true; break; } }
     }
-    // Mayın Atıcı: her 3 hamlede bir asteroit (1 katlı kutu) bırakır
+    // Mine Layer: drops an asteroid (1-layer crate) every 3 moves
     for (const [x, y, c] of all) if (c.k === 'y' && this.g[y][x] === c && --c.cd <= 0) {
       c.cd = 3; const opts = []; for (let yy = Math.floor(this.H / 3); yy < this.H; yy++) for (let xx = 0; xx < this.W; xx++) { const t = this.g[yy][xx]; if (t?.k === 'i' && !t.charge && !this.reserved.has(K(xx, yy))) opts.push([xx, yy]); }
-      if (opts.length) { const [tx, ty] = this.rnd(opts), k = K(tx, ty); this.reserved.add(k); this.flights.push({ id: ++this.evSeq, kind: 'ast', fx: x, fy: y, tx, ty, start: this.t, end: this.t + FLY }); this.later(FLY, () => { this.reserved.delete(k); if (this.g[ty][tx]?.k === 'i') { this.g[ty][tx] = { k: 'b', hp: 1, ast: true }; this.flash(tx, ty, 'brk'); this.ev('impact', tx, ty); } }); this.say('Mayın Atıcı asteroit bıraktı'); }
+      if (opts.length) { const [tx, ty] = this.rnd(opts), k = K(tx, ty); this.reserved.add(k); this.flights.push({ id: ++this.evSeq, kind: 'ast', fx: x, fy: y, tx, ty, start: this.t, end: this.t + FLY }); this.later(FLY, () => { this.reserved.delete(k); if (this.g[ty][tx]?.k === 'i') { this.g[ty][tx] = { k: 'b', hp: 1, ast: true }; this.flash(tx, ty, 'brk'); this.ev('impact', tx, ty); } }); this.say('A Mine Layer dropped an asteroid'); }
     }
-    // Amiral Gemisi: canı yarıya inince her 4 hamlede bir sütunu karartır
+    // Flagship: below half health it darkens one column every 4 moves
     const boss = all.find(a => a[2].k === 'B')?.[2].o;
     if (boss && boss.hp <= boss.max / 2 && --boss.cd <= 0) {
       boss.cd = 4; const cols = [...Array(this.W).keys()].filter(x => this.g.some((r, y) => r[x]?.k === 'i' && this.inb(x, y)));
-      if (cols.length) { const c = this.rnd(cols); this.dark.add(c); this.say(`Amiral Gemisi ${c + 1}. sütunu kararttı`); }
+      if (cols.length) { const c = this.rnd(cols); this.dark.add(c); this.say(`The Flagship darkened column ${c + 1}`); }
     }
   }
   snap() { return { g: this.g.map((r, y) => r.map((c, x) => this.v[y][x] ? '#' : !c ? null : c.k === 'i' ? c.c : c.k === 'p' ? 'p' + c.t + (c.dir === 'v' ? 'v' : '') : c.k)), s: this.s.map(r => r.slice()), n: this.g.map(r => r.map(c => c?.k === 'i' && this.st.moves > 0 && c.born === this.st.moves)) }; }
@@ -265,23 +273,23 @@ class Engine {
     const adj = N4.some(([a, b]) => this.g[pp[1] + b]?.[pp[0] + a]?.k === 'p'); if (adj) this.st.adjBirth++;
     if (r) { r.spot = pp; r.adj = adj; }
     this.st.pu[sh.t]++; if (luck) this.st.luck++; this.chain++; if (this.chain === 1 && this.st.moves) this.st.cascMoves++; if (this.chain > this.st.maxChain) this.st.maxChain = this.chain;
-    this.say(`Kaskad ${this.chain} · ${n}'li ${CNAME[col]} öbek → ${PUN[sh.t]}${dir ? (dir === 'h' ? ' (yatay)' : ' (dikey)') : ''}${luck ? ' · yeni taş katkılı' : ''}${adj ? ' · yanında power-up var, kombo hazır' : ''}`);
+    this.say(`Cascade ${this.chain} · ${n}-stone ${CNAME[col]} cluster → ${PUN[sh.t]}${dir ? (dir === 'h' ? ' (horizontal)' : ' (vertical)') : ''}${luck ? ' · helped by a new stone' : ''}${adj ? ' · next to a power-up, combo ready' : ''}`);
   }
-  checkEnd() { if (this.movesLeft === Infinity) return; const g = this.goals(); if (g.all === 0) { this.over = 'win'; this.say(`Level kazanıldı · ${this.movesLeft} hamle kaldı`); } else if (this.movesLeft <= 0) { this.over = 'lose'; this.say('Hamle bitti'); } }
+  checkEnd() { if (this.movesLeft === Infinity) return; const g = this.goals(); if (g.all === 0) { this.over = 'win'; this.say(`Level won · ${this.movesLeft} moves left`); } else if (this.movesLeft <= 0) { this.over = 'lose'; this.say('Out of moves'); } }
   hasMove() { for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) { const c = this.g[y][x]; if (!c || this.dark.has(x)) continue; if (c.k === 'p') return true; if (c.k === 'i') for (const [dx, dy] of N4) { const d = this.g[y + dy]?.[x + dx]; if (d && d.k === 'i' && d.c === c.c && this.inb(x + dx, y + dy) && !this.dark.has(x + dx)) return true; } } return false; }
   shuffle(manual) {
     const pos = [], cs = []; for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.g[y][x]?.k === 'i') { pos.push([x, y]); cs.push(this.g[y][x].c); }
     for (let i = cs.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [cs[i], cs[j]] = [cs[j], cs[i]]; }
     pos.forEach(([x, y], i) => this.g[y][x].c = cs[i]); this.fixStart();
-    // Karıştırma da hamle çıkaramıyorsa yan yana iki taşı aynı renge getir; hiç komşu taş yoksa tahta kilitlenmiştir.
+    // If the shuffle still leaves no move, give two neighbouring stones the same colour; with no neighbouring stones the board is locked.
     if (!this.hasMove()) {
       const pairs = []; for (const [x, y] of pos) for (const [dx, dy] of [[1, 0], [0, 1]]) { const d = this.g[y + dy]?.[x + dx]; if (d?.k === 'i' && this.inb(x + dx, y + dy) && !this.dark.has(x) && !this.dark.has(x + dx)) pairs.push([x, y, d]); }
       if (pairs.length) { const [x, y, d] = this.rnd(pairs); d.c = this.g[y][x].c; }
-      else if (!manual) { this.over = 'lose'; this.stuck = true; this.say('Tahta kilitlendi: patlatılacak grup kalmadı'); return; }
+      else if (!manual) { this.over = 'lose'; this.stuck = true; this.say('Board locked: no group left to blast'); return; }
     }
-    if (!manual) { this.st.shuffles++; this.say('Grup kalmadı, tahta karıştırıldı'); } this.dirty = true;
+    if (!manual) { this.st.shuffles++; this.say('No group left, board shuffled'); } this.dirty = true;
   }
-  // Patlama ve kaskad dönüşümü: komşu her engele 1 vuruş (aynı engele bir kez).
+  // Blast and cascade conversion: one hit to every adjacent obstacle (once per obstacle).
   blast(cells, col, src = 'tap') {
     const obs = new Map();
     for (const [x, y] of cells) {
@@ -302,7 +310,7 @@ class Engine {
     if (MULTI.has(c.k) && this._seen) { if (this._seen.has(c.o)) return false; this._seen.add(c.o); }
     if (this.shielded(x, y, c)) { this.flash(x, y, 'shield'); this.ev('shield', x, y); return false; }
     if (c.k === 't') { let i = -1; if (col == null) i = c.slots.indexOf(false); else if (col < c.slots.length && !c.slots[col]) i = col; if (i < 0) return false; c.slots[i] = true; this._tankCol = i; if (c.slots.every(Boolean)) this.g[y][x] = null; }
-    else if (MULTI.has(c.k)) { c.o.hp--; if (c.o.hp <= 0) { c.o.cells.forEach(([a, b]) => { if (this.g[b][a]?.o === c.o) this.g[b][a] = null; }); if (c.k === 'x') this.later(3, () => this.mix(c.o)); if (c.k === 'B') this.say('Amiral Gemisi düştü!'); } }
+    else if (MULTI.has(c.k)) { c.o.hp--; if (c.o.hp <= 0) { c.o.cells.forEach(([a, b]) => { if (this.g[b][a]?.o === c.o) this.g[b][a] = null; }); if (c.k === 'x') this.later(3, () => this.mix(c.o)); if (c.k === 'B') this.say('The Flagship is down!'); } }
     else if (c.k === 'm') { c.got++; if (c.got >= c.need) this.g[y][x] = null; }
     else { if (c.k === 'v') this.vineHit = true; c.hp--; if (c.hp <= 0) this.g[y][x] = null; }
     const gone = MULTI.has(c.k) ? c.o.hp <= 0 : this.g[y][x] !== c;
@@ -310,8 +318,8 @@ class Engine {
     else this.ev(gone ? 'brk' : 'dmg', x, y, { ob: c.k, col: c.k === 't' ? this._tankCol : undefined });
     this.st.hit[src === 'boost' ? 'pu' : src]++; this.flash(x, y, gone ? 'brk' : 'dmg'); this.dirty = true; return true;
   }
-  // Nebula Mikseri patlayınca kaynak rengin bütün taşları hedef renge döner; birleşen öbekler kaskada girer.
-  mix(o) { let n = 0; for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) { const c = this.g[y][x]; if (c?.k === 'i' && !c.charge && c.c === o.from) { c.c = o.to; c.lt = this.t; n++; this.flash(x, y, 'conv'); } } this.ev('mix', 0, 0, { from: o.from, to: o.to }); this.dirty = true; this.say(`Nebula Mikseri patladı · ${n} ${CNAME[o.from]} taş ${CNAME[o.to]} oldu`); }
+  // When the Nebula Mixer bursts, every stone of the source colour turns into the target colour; merged clusters enter the cascade.
+  mix(o) { let n = 0; for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) { const c = this.g[y][x]; if (c?.k === 'i' && !c.charge && c.c === o.from) { c.c = o.to; c.lt = this.t; n++; this.flash(x, y, 'conv'); } } this.ev('mix', 0, 0, { from: o.from, to: o.to }); this.dirty = true; this.say(`Nebula Mixer burst · ${n} ${CNAME[o.from]} stones turned ${CNAME[o.to]}`); }
   dmg(x, y, src = 'pu') {
     if (!this.inb(x, y)) return; const c = this.g[y][x]; if (this.s[y][x]) { this.s[y][x] = false; this.st.hit.pu++; this.ev('soil', x, y); } this.flash(x, y); this.dirty = true; if (!c) return;
     if (c.k === 'i') { this.g[y][x] = null; this.st.blasted++; }
@@ -333,11 +341,11 @@ class Engine {
     else if (t === 'nova') { const cs = this.cellsOf(this.common()); this.ev('nova', x, y, { cells: cs }); this.dmgSet(cs.concat([[x, y]])); }
     else { this.dmgSet(this.plus(x, y)); this.fly(x, y, 'ufo', (tx, ty) => this.dmg(tx, ty)); }
   }
-  // UFO hedefi: önce oyuncunun kolay ulaşamadığı hedefler, sonra en yakını.
+  // UFO target: goals the player cannot easily reach first, then the nearest.
   pick(sx, sy) {
     const { W, H } = this, cand = [], dist = ([x, y]) => Math.abs(x - sx) + Math.abs(y - sy);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!this.inb(x, y) || this.reserved.has(K(x, y))) continue; const c = this.g[y][x]; if (c?.k === 'p' || c?.ast) continue; if ((OBS.has(c?.k) && !this.shielded(x, y, c)) || this.s[y][x]) cand.push([x, y]); }
-    // köpeklerin hemen altındaki taş da iyi hedef
+    // the stone right under a dog is a good target too
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.g[y][x]?.k === 'd') { const d = this.dn[y][x]; if (d >= 0 && this.g[d][x]?.k === 'i' && !this.reserved.has(K(x, d))) cand.push([x, d]); }
     if (!cand.length) { const it = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.g[y][x]?.k === 'i' && !this.reserved.has(K(x, y))) it.push([x, y]); return it.length ? this.rnd(it) : null; }
     const gs = [...Array(H)].map(() => Array(W).fill(0)); for (const c of this.clusters(false)) for (const [x, y] of c) gs[y][x] = c.length;
@@ -355,7 +363,7 @@ class Engine {
     const gr = this.groupAt(x, y, true);
     if (gr.length < 2 || this.shapeOf(gr) || gr.some(([a]) => this.dark.has(a))) { this.flash(x, y, 'no'); return 'no'; }
     this.lastMove = { snap: this.rec ? this.snap() : null, cells: gr, kind: 'tap', n: gr.length, col: c.c };
-    this.begin(); this.blast(gr, c.c, 'tap'); this.say(`${gr.length}'li ${CNAME[c.c]} öbek patladı`); return 'ok';
+    this.begin(); this.blast(gr, c.c, 'tap'); this.say(`${gr.length}-stone ${CNAME[c.c]} cluster blasted`); return 'ok';
   }
   tapPU(x, y, ox, oy) {
     if (!this.canTap(x, y) || this.g[y][x]?.k !== 'p') return 'no';
@@ -366,22 +374,22 @@ class Engine {
     this.lastMove = { snap: this.rec ? this.snap() : null, cells: o ? [[x, y], o] : [[x, y]], kind: o ? 'combo' : 'pu', t: a.t, t2: o ? this.g[o[1]][o[0]].t : null };
     this.begin(); this.firedMove = true; this.g[y][x] = null; this.dirty = true;
     if (o) { const b = this.g[o[1]][o[0]]; this.g[o[1]][o[0]] = null; this.st.combos++; this.combo(a, b, x, y); }
-    else { this.fire(a.t, x, y, a.dir); this.say(`${PUN[a.t]} ateşlendi`); }
+    else { this.fire(a.t, x, y, a.dir); this.say(`${PUN[a.t]} fired`); }
     return 'ok';
   }
   combo(a, b, x, y) {
     const [p, q] = [a, b].sort((m, n) => RANK[n.t] - RANK[m.t]), key = [p.t, q.t].sort().join('+'); let name; this.st.fired += 2;
     if (key === 'nova+nova') { name = 'Big Bang'; this.ev('bigbang', x, y); this.dmgSet(this.all()); }
-    else if (p.t === 'nova') { name = 'Dönüşüm'; this.dmg(x, y); this.cellsOf(this.common()).forEach(([cx, cy], i) => { this.g[cy][cx] = null; this.st.blasted++; this.flash(cx, cy, 'conv'); this.later(2 + i, () => this.fire(q.t, cx, cy, this.r() < .5 ? 'h' : 'v')); }); }
-    else if (key === 'bh+bh') { name = 'Kuasar'; this.ev('bh', x, y, { r: 3 }); this.dmgSet(this.area(x, y, 3)); }   // 7×7 (25 Kasım kararı)
-    else if (key === 'bh+rocket') { name = 'Kozmik Kanallar'; for (let d = -1; d <= 1; d++) { this.ev('rocket', x, y + d, { dir: 'h' }); this.ev('rocket', x + d, y, { dir: 'v' }); } let l = []; for (let d = -1; d <= 1; d++) l = l.concat(this.line(x, y + d, 'h'), this.line(x + d, y, 'v')); this.dmgSet(l); }
-    else if (key === 'rocket+rocket') { name = 'Yıldız Haçı'; this.ev('rocket', x, y, { dir: 'h' }); this.ev('rocket', x, y, { dir: 'v' }); this.dmgSet(this.line(x, y, 'h').concat(this.line(x, y, 'v'))); }
-    else if (key === 'bh+ufo') { name = 'Uydu Teslimatı'; this.dmgSet(this.plus(x, y)); this.fly(x, y, 'ufo', (tx, ty) => { this.ev('bh', tx, ty, { r: 2 }); this.dmgSet(this.area(tx, ty, 2)); }, 'bh'); }
-    else if (key === 'rocket+ufo') { name = 'Uydu Teslimatı'; this.dmgSet(this.plus(x, y)); this.fly(x, y, 'ufo', (tx, ty) => { const d = this.rdir(tx, ty, 'h'); this.ev('rocket', tx, ty, { dir: d }); this.dmgSet(this.line(tx, ty, d)); }, 'rocket'); }
-    else { name = 'Filo'; this.dmgSet(this.plus(x, y)); for (let i = 0; i < 3; i++) this.fly(x, y, 'ufo', (tx, ty) => this.dmg(tx, ty)); }
-    this.dirty = true; this.say(`Kombo · ${PUN[p.t]} + ${PUN[q.t]} → ${name}`); return name;
+    else if (p.t === 'nova') { name = 'Conversion'; this.dmg(x, y); this.cellsOf(this.common()).forEach(([cx, cy], i) => { this.g[cy][cx] = null; this.st.blasted++; this.flash(cx, cy, 'conv'); this.later(2 + i, () => this.fire(q.t, cx, cy, this.r() < .5 ? 'h' : 'v')); }); }
+    else if (key === 'bh+bh') { name = 'Quasar'; this.ev('bh', x, y, { r: 3 }); this.dmgSet(this.area(x, y, 3)); }   // 7×7 (decision of 25 November)
+    else if (key === 'bh+rocket') { name = 'Cosmic Channels'; for (let d = -1; d <= 1; d++) { this.ev('rocket', x, y + d, { dir: 'h' }); this.ev('rocket', x + d, y, { dir: 'v' }); } let l = []; for (let d = -1; d <= 1; d++) l = l.concat(this.line(x, y + d, 'h'), this.line(x + d, y, 'v')); this.dmgSet(l); }
+    else if (key === 'rocket+rocket') { name = 'Star Cross'; this.ev('rocket', x, y, { dir: 'h' }); this.ev('rocket', x, y, { dir: 'v' }); this.dmgSet(this.line(x, y, 'h').concat(this.line(x, y, 'v'))); }
+    else if (key === 'bh+ufo') { name = 'Satellite Delivery'; this.dmgSet(this.plus(x, y)); this.fly(x, y, 'ufo', (tx, ty) => { this.ev('bh', tx, ty, { r: 2 }); this.dmgSet(this.area(tx, ty, 2)); }, 'bh'); }
+    else if (key === 'rocket+ufo') { name = 'Satellite Delivery'; this.dmgSet(this.plus(x, y)); this.fly(x, y, 'ufo', (tx, ty) => { const d = this.rdir(tx, ty, 'h'); this.ev('rocket', tx, ty, { dir: d }); this.dmgSet(this.line(tx, ty, d)); }, 'rocket'); }
+    else { name = 'Fleet'; this.dmgSet(this.plus(x, y)); for (let i = 0; i < 3; i++) this.fly(x, y, 'ufo', (tx, ty) => this.dmg(tx, ty)); }
+    this.dirty = true; this.say(`Combo · ${PUN[p.t]} + ${PUN[q.t]} → ${name}`); return name;
   }
-  // ---- Boosterlar: hamle harcamaz. Level içi boosterlar tahta durgunken kullanılır.
+  // ---- Boosters cost no move. In-level boosters are used while the board is still.
   booster(kind, x, y) {
     if (this.over || !this.idle()) return false;
     if (kind === 'laser') { if (!this.inb(x, y)) return false; this.dmg(x, y, 'boost'); }
@@ -389,13 +397,13 @@ class Engine {
     else if (kind === 'orbit') this.dmgSet(this.line(x, 0, 'v'), 'boost');
     else if (kind === 'zero') this.shuffle(true);
     else return false;
-    this.st.boosters++; this.say({ laser: 'Kraliyet Lazer Asası', ship: 'Starship Geçişi', orbit: 'Yörünge Topu', zero: 'Sıfır Yerçekimi' }[kind] + ' kullanıldı'); this.dirty = true; return true;
+    this.st.boosters++; this.say({ laser: 'Royal Laser Scepter', ship: 'Starship Pass', orbit: 'Orbital Cannon', zero: 'Zero Gravity' }[kind] + ' used'); this.dirty = true; return true;
   }
-  // Level başı booster: rastgele bir taşın yerine power-up koyar.
+  // Pre-level booster: puts a power-up in place of a random stone.
   placePU(t) { const it = []; for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.g[y][x]?.k === 'i') it.push([x, y]); if (!it.length) return false; const [x, y] = this.rnd(it); this.g[y][x] = { k: 'p', t, dir: t === 'rocket' ? (this.r() < .5 ? 'h' : 'v') : null, lt: this.t }; this.flash(x, y, 'conv'); return true; }
 }
 
-// ---- Botlar. Akıllı bot öbeği çıkarır, tahtadaki taşları düşürür, oluşacak şekilleri puanlar; yeni gelecek taşları bilmez.
+// ---- Bots. The smart bot removes a cluster, drops the stones on the board and scores the shapes that would form; it cannot see the stones still to come.
 function predict(e, cells) {
   const { W, H } = e, g = e.g.map((r, y) => r.map((c, x) => e.v[y][x] ? -9 : !c ? null : c.k === 'i' ? c.c : c.k === 'p' || c.k === 'e' || c.k === 'd' ? -2 : -3));
   for (const [x, y] of cells) g[y][x] = null;
@@ -419,8 +427,8 @@ function botMove(e, kind) {
   if (!gs.length && !pus.length) return false;
   if (kind === 'random') { const i = Math.floor(e.r() * (gs.length + pus.length)); return e.tap(...(i < gs.length ? e.rnd(gs[i]) : pus[i - gs.length])) === 'ok'; }
   if (kind === 'greedy') {
-    // Orta oyuncu (insana yakın): kaskadı öngörmez; hedefe değen ya da kalan hedeflere yakın büyük öbeği seçer,
-    // power-up'ı en çok hedef vuracağı yerden erken ateşler, komboyu sever.
+    // Medium player (closest to a human): does not foresee the cascade; picks the big cluster that touches or is near the remaining goals,
+    // fires power-ups early where they hit the most goals, and likes combos.
     if (pus.length && (!gs.length || e.r() < .55)) return e.tap(...bestPU(e, pus)) === 'ok';
     const gl = goalCells(e);
     let best = null, bs = -Infinity; for (const c of gs) { let d = 99; if (gl.length) for (const [x, y] of c) for (const [a, b] of gl) { const m = Math.abs(a - x) + Math.abs(b - y); if (m < d) d = m; } const s = e.goalHits(c) * 5 + c.length - (gl.length ? d : 0) + e.r() * 2; if (s > bs) { bs = s; best = c; } }
@@ -431,9 +439,9 @@ function botMove(e, kind) {
   if (pus.length && (!best || bs < 100 || pus.length >= 4)) return e.tap(...bestPU(e, pus)) === 'ok';
   return e.tap(...e.rnd(best)) === 'ok';
 }
-// Kalan hedef kareleri: toprak, (kalkansız) engeller, köpeklerin altındaki kare.
+// Remaining goal cells: soil, (unshielded) obstacles, the cell under each dog.
 function goalCells(e) { const o = []; for (let y = 0; y < e.H; y++) for (let x = 0; x < e.W; x++) { const c = e.g[y][x]; if (e.s[y][x] || (c && OBS.has(c.k) && !c.ast && !e.shielded(x, y, c))) o.push([x, y]); else if (c?.k === 'd' && e.dn[y][x] >= 0) o.push([x, e.dn[y][x]]); } return o; }
-// Ateşlenecek power-up: varsa kombo, yoksa etki alanında en çok hedef olan.
+// Power-up to fire: a combo if there is one, otherwise the one with the most goals in reach.
 function bestPU(e, pus) {
   const pair = pus.find(([x, y]) => N4.some(([a, b]) => e.g[y + b]?.[x + a]?.k === 'p' && e.canTap(x + a, y + b))); if (pair) return pair;
   const G = new Set(goalCells(e).map(([x, y]) => K(x, y))), cnt = l => l.filter(([x, y]) => G.has(K(x, y))).length;
@@ -442,7 +450,7 @@ function bestPU(e, pus) {
   return best;
 }
 function settle(e) { let n = 0; while (!e.idle() && n++ < 20000) e.tick(); if (e.idle() && !e.over) e.tick(); }
-// Bir leveli baştan sona oyna; sonuç: kazanıldı mı, kalan hamle, harcanan hamle, power-up.
+// Play a level start to finish; result: win, moves left, moves used, power-ups.
 function playLevel(cfg, L, bot = 'smart', opts = {}) {
   const e = new Engine(cfg, L, true); if (opts.unlimited) { e.movesLeft = Infinity; }
   let g = 0; const cap = opts.cap || 150;

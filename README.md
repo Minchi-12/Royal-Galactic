@@ -1,63 +1,69 @@
 # Royal Galactic
 
-**Kaskadla power-up üreten bir tap-to-blast bulmaca oyunu: oynanabilir prototip, 20 level ve bot tabanlı test tezgâhı.**
+**A tap-to-blast puzzle game whose power-ups come from the cascade: a playable prototype with 56 levels and a bot-driven test bench.**
 
-Tasarım ve geliştirme: **İsmail Hakkı Bakır**
+Design and development: **İsmail Hakkı Bakır**
 
 ---
 
-### English summary
-
-Royal Galactic is a tap-to-blast mobile puzzle game concept with a playable browser prototype. Its core twist: **a power-up's type is set by the shape of a cluster, not its size, and power-ups are created only by cascades, never by the player's tap.** After tiles fall, any settled cluster that contains a 4-line, 2×2 square, L/T or 5-line shape turns into a Rocket, UFO, Black Hole or Nova. A "smart refill" rule stops new tiles from completing shapes by luck, so cascades reward players who read the fall.
+Royal Galactic is a tap-to-blast mobile puzzle game concept with a playable browser prototype. Its core twist: **a power-up's type is set by the shape of a cluster, not its size, and power-ups are created only by cascades, never by the player's tap.** After stones fall, any settled cluster that contains a straight 4, a 2×2 square, an L/T or a straight 5 turns into a Rocket, UFO, Black Hole or Nova. A "smart refill" rule stops new stones from completing shapes by luck, so cascades reward players who read the fall.
 
 The repo contains:
 
-- a playable game with **20 levels** across two planets, 10 obstacle types and two boss battles,
+- a playable game with **56 levels** across three planets: the first 50 follow the Game Design Study's roadmap (tutorials, booster unlocks, level roles, Eclipse Battles every 10 levels), levels 51–56 bring the advanced obstacles planned for after level 50, plus two celebration rounds,
 - a **test bench** that plays the same engine with three bots (planning, goal-focused, random) to measure power-ups per move, luck share, shuffles and win rates,
-- design docs (story, items, obstacles, mechanics, level data) in Turkish.
+- **calibration tools** (Node) that set every level's move budget from bot runs,
+- design docs: story and elements, mechanics, and the level list with measurements.
 
 Plain HTML, CSS and JavaScript; no build step and no libraries. The only external file is the Google Fonts stylesheet (Cinzel, Nunito); offline the game falls back to system fonts.
 
----
+## Play
 
-## Oyna
+Download the repo and open `index.html` in a browser. Open `lab.html` for the test bench.
 
-Depoyu indirip `index.html` dosyasını tarayıcıda açın. Test tezgâhı için `lab.html`.
+If GitHub Pages is on, the game is playable at: https://minchi-12.github.io/Royal-Galactic/
 
-GitHub Pages açıksa oyun doğrudan şu adreste oynanır: https://minchi-12.github.io/Royal-Galactic/
+### On an Android phone
 
-Tek dış bağlantı Google Fonts (Cinzel, Nunito); internet yoksa oyun sistem fontlarıyla çalışır.
+The game is a Progressive Web App. Open the GitHub Pages address in Chrome on the phone, then use the menu's **Install app** (or **Add to Home screen**). It gets its own icon, opens full screen in portrait, and keeps working offline once it has been opened. On a phone the board and the boosters share one screen; the event log is hidden.
 
-## Dokümanlar
+After changing a game file, raise `VERSION` in `sw.js` so installed copies pick up the new build.
 
-| Dosya | İçerik |
+## Docs
+
+| File | Contents |
 |---|---|
-| [docs/OYUN-TASARIMI.md](docs/OYUN-TASARIMI.md) | Hikâye, karakterler, match itemları, power-up'lar, kombolar, boosterlar, engeller |
-| [docs/MEKANIKLER.md](docs/MEKANIKLER.md) | Oynanış mekanikleri: kaskad, şekil önceliği, akıllı dolum, engel hasarı, zorluk kolları |
-| [docs/LEVELS.md](docs/LEVELS.md) | 20 levelin tablosu, harita kodları, bot ölçümleri, hamle kalibrasyonu |
+| [docs/GAME-DESIGN.md](docs/GAME-DESIGN.md) | Story, characters, planets, match items, power-ups, combos, boosters, obstacles |
+| [docs/MECHANICS.md](docs/MECHANICS.md) | Gameplay mechanics: cascade, shape priority, smart refill, obstacle damage, difficulty levers, in-game rules |
+| [docs/LEVELS.md](docs/LEVELS.md) | The 56 levels with roles, map codes, bot measurements and move calibration |
 
-## Öne çıkanlar
+## Highlights
 
-- **Şekil → power-up:** Düz 4'lü Roket, 2×2 UFO, L/T Kara Delik, düz 5'li Nova. Şekilsiz öbek ne kadar büyük olursa olsun power-up vermez.
-- **Power-up'ı yalnız kaskad üretir:** Dokunuş öbek patlatır, power-up ateşler ya da kombo yapar.
-- **Akıllı dolum:** Yeni gelen taşın şansla şekil kurması engellenir; şans payı %70'ten %12'ye iner, planlı oyuncu rahat oyuncudan 2,8 kat fazla power-up alır.
-- **Veriye dayalı level tasarımı:** Her level üç botla 200'er kez oynatıldı; hamle sayıları hedef kazanma oranlarına göre kalibre edildi.
-- **10 engel + Eclipse filosu:** Kargo Kutusu, Terraform Toprağı, Kraliyet Uydusu, Yıldız Postası Teleportu, Uzaylı Yumurtası, Yakıt Tankı, Nebula Mikseri, Kuvvet Alanı, Kozmik Sarmaşık, Kayıp Astronot Köpek; Avcı, Kalkan, Mayın Atıcı ve Amiral Gemisi.
-- **Farklı tahta şekilleri:** kare, sekizgen, kum saati, halka, at nalı, artı, elmas, sütunlu ve ikili tahtalar (iki 9×3, iki 3×9, iki 5×5).
+- **Shape → power-up:** straight 4 = Rocket, 2×2 = UFO, L/T = Black Hole, straight 5 = Nova. A shapeless cluster gives no power-up, however big it is.
+- **Only the cascade makes power-ups:** a tap blasts a cluster, fires a power-up or makes a combo.
+- **Smart refill:** new stones are stopped from building shapes by luck; the luck share falls from 70% to 12%, and a planning player earns 2.8× the power-ups of a casual one.
+- **A first 50 levels built on the roadmap:** one new element per tutorial level with the Wizard's tip and a glowing first move, a scripted first cascade on the four power-up tutorials, boosters unlocked one per level from L7 to L19, no difficulty labels before L30, the first Hard level at L39 and the chapter finale at L49.
+- **Data-driven level design:** every level is played by three bots hundreds of times; move budgets are calibrated to each level role's target win rate (`tools/calibrate.js`).
+- **Obstacles and the Eclipse fleet:** Cargo Crate (1–3 layers), Terraform Soil, Royal Satellite, Meteor Wall, Star Post Teleporter, Alien Egg, Fuel Tank, Nebula Mixer, Force Field, Cosmic Vine, Lost Astronaut Dog; Hunter, Shield Ship, Mine Layer and the Flagship.
+- **Royal Convoy:** from L25, a win streak puts up to three ready power-ups on the next board.
+- **Many board shapes:** square, octagon, hourglass, pockets, walled pool, ring, horseshoe, cross, diamond, pillared, split bays, three canyons and twin boards (two 9×3, two 3×9, two 5×5).
 
-## Proje yapısı
+## Project structure
 
 ```
-index.html        Oyun: level haritası, tahta, boosterlar
-lab.html          Test tezgâhı: botlar, ölçümler, tohumlu rastgelelik
-css/style.css     Arayüz stilleri
-js/engine.js      Oyun motoru: kaskad, şekil tespiti, akıllı dolum, power-up, kombo, engeller, botlar
-js/levels.js      20 levelin verisi (harita, renk, hamle)
-js/sprites.js     Itemlar, power-up'lar ve engellerin çizimleri
-js/board.js       Tahta çizimi ve animasyonlar
-docs/             Tasarım dokümanları
+index.html          Game: star map, board, boosters, Royal Convoy, celebration rounds
+manifest.webmanifest, sw.js, icons/   Installable app (PWA): name, icons, offline cache
+lab.html            Test bench: bots, measurements, seeded randomness
+css/style.css       Interface styles
+js/engine.js        Game engine: cascade, shape detection, smart refill, power-ups, combos, obstacles, bots
+js/levels.js        Level data (map, colours, moves, role, tutorial tips)
+js/sprites.js       Drawings of items, power-ups and obstacles
+js/board.js         Board rendering and animation
+tools/calibrate.js  Move calibration with the bots (Node)
+tools/tutorials.js  Finds the scripted first cascade for the power-up tutorials (Node)
+docs/               Design documents
 ```
 
-## Not
+## Note
 
-Royal Galactic, bir oyun tasarımı vaka çalışması (game design case study) için hazırlanmış kişisel bir konsept projedir. Dream Games ya da başka bir şirketle bağlantılı değildir; hikâyedeki karakter göndermeleri konseptin hayalî kurgusuna aittir.
+Royal Galactic is a personal concept project prepared for a game design case study. It is not affiliated with Dream Games or any other company; the character references in the story belong to the concept's fictional setting.
