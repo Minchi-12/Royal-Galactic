@@ -2,16 +2,16 @@
 
 Level data: [`js/levels.js`](../js/levels.js). Every level is a map (rows of characters), a colour count, a move budget and a role.
 
-The first 50 levels follow the roadmap of the Game Design Study (Part B, sections B3 and B5): **first the mechanic, then the tools, then other players and events.** Levels 51–56 carry the advanced obstacles that the study plans for after level 50. Two unnumbered celebration rounds follow the Flagship battles.
+The first 50 levels follow a fixed roadmap: **first the mechanic, then the tools, then other players and events.** Levels 51–56 carry the advanced obstacles planned for after level 50. Two unnumbered celebration rounds follow the Flagship battles.
 
 ## How the 50 levels are built
 
-- **One new element per tutorial, on the study's slots.** The four power-ups at L2, 3, 5 and 6, Cargo Crate at L1, Terraform Soil at L4, Royal Satellite at L11, Star Post Teleporter at L21, Alien Egg at L31, Fuel Tank at L41. Tutorials use 3 colours, one goal type on an open board and the Wizard's one-line tip; the first move's group glows.
+- **One new element per tutorial, on fixed slots.** The four power-ups at L2, 3, 5 and 6, Cargo Crate at L1, Terraform Soil at L4, Royal Satellite at L11, Star Post Teleporter at L21, Alien Egg at L31, Fuel Tank at L41. Tutorials use 3 colours, one goal type on an open board and the Wizard's one-line tip; the first move's group glows.
 - **Scripted first cascade.** On the power-up tutorials (L2, 3, 5, 6) the deal is fixed and the glowing group's fall builds that level's power-up. Every later cascade is the player's own. The deals were found with [`tools/tutorials.js`](../tools/tutorials.js).
 - **Boosters one per tutorial level:** pre-level boosters at L7, Laser Scepter at L8, Starship Pass at L14 (on a wide twin board), Orbital Cannon at L17 (on tall spires), Zero Gravity at L19 (on a small walled board). The full toolkit is in hand by L19.
 - **Eclipse Battles on every 10th level:** the Vanguard Fleet at L10, 30 and 50, the Flagship at L20 and 40. Each Flagship win is followed by a no-fail celebration round.
 - **No difficulty label before L30**, as in both reference games. The first Hard level is L39, the chapter finale (Very hard) L49; L45 is a mid-block Hard level.
-- **Level roles from the study (B5):** tutorial, breather (two ready power-ups side by side: L15, 26, 38, 46), big number (L24, 47), knowledge test (L12: a crate door over a pool fed only from the sides), hidden layer (soil under crates: L18, 28), split board (L25, 44), edge target (L29, 48), narrow board (L14, 17, 27, 35, 36).
+- **Level roles:** tutorial, breather (two ready power-ups side by side: L15, 26, 38, 46), big number (L24, 47), knowledge test (L12: a crate door over a pool fed only from the sides), hidden layer (soil under crates: L18, 28), split board (L25, 44), edge target (L29, 48), narrow board (L14, 17, 27, 35, 36).
 - **Royal Convoy from L25:** the win-streak bonus. Budgets are tuned for a player without it.
 
 ### Where the earlier 20 levels went
@@ -23,7 +23,7 @@ The earlier build had 20 advanced levels that assumed every mechanic was already
 | L1 Royal Base | L16 | Teaches the 2-layer crate |
 | L2 Moon Garden, L3 Launch Ramp | L9, L13 | Crate and soil only |
 | L7 Mail Ring | L23 | After the Teleporter tutorial (L21) |
-| L10 Vanguard Fleet | L30 | Introduces the Shield Ship; the study's L30 battle |
+| L10 Vanguard Fleet | L30 | Introduces the Shield Ship; the planned L30 battle |
 | L11, L4, L13, L6 (eggs) | L32, L34, L35, L36 | After the Alien Egg tutorial (L31) |
 | L20 Flagship | L40 | The Garden Planet's Flagship battle, as before |
 | L18 Twin Domes (reward) | Celebration round after L40 | It was already a 3-colour, generous-refill reward level |
@@ -131,7 +131,7 @@ Win rates use the real move limit, 300 runs per bot: **Smart** plans the cascade
 
 Reading notes:
 
-- Several Normal levels sit above the study's 0.5–0.9 power-up band (L7, 8, 13, 22, 33, 37, 42, 48): lightly obstructed boards on 4 colours. In the Crown Moon that is on purpose, while the player is still learning; later, more obstacle load or a fifth colour would bring them into the band. That is the next tuning pass.
+- Several Normal levels sit above the 0.5–0.9 power-up target band (L7, 8, 13, 22, 33, 37, 42, 48): lightly obstructed boards on 4 colours. In the Crown Moon that is on purpose, while the player is still learning; later, more obstacle load or a fifth colour would bring them into the band. That is the next tuning pass.
 - The smart bot chases cascades rather than goals, so on levels with a single big target (teleporters, the Flagship, satellites) it trails the medium bot. A human probably plays these closer to the medium bot.
 - On L30, L50 and L54 the medium bot struggles: it does not "know" to hit the Shield Ship first or to break the Force Field with power-ups. That is what those levels teach.
 

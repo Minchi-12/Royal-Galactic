@@ -66,7 +66,7 @@ Tapping one of two adjacent power-ups merges them (1 move).
 
 ## Boosters
 
-Boosters cost no move and obey the cascade rule: if the stones falling into the gap a booster opens build a shape, a power-up is born. They unlock on the roadmap levels of the Game Design Study, one per tutorial level, each with free uses.
+Boosters cost no move and obey the cascade rule: if the stones falling into the gap a booster opens build a shape, a power-up is born. They unlock on tutorial levels, one per level, each with free uses.
 
 | Booster | Kind | Unlocks | Effect |
 |---|---|---|---|
